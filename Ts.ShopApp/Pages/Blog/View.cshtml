@@ -83,33 +83,33 @@
 
 <div class="small-width">
     <partial name="AdsPartials/_ViewPageAd1Partial" model="true" />
-    <h1>@Model.Model.Title</h1>
-    <div class="post-category">
-        <a asp-page="/blog/list" title="View all @CategoryConstant.Blogs">@CategoryConstant.Blogs</a> / <a asp-page="/blog/list" asp-route-subCategoryName="@subCategoryName" title="View all @subCategoryName">@subCategoryName</a>
-    </div>
-    <div class="font-15"><em><b>@Model.Model.PublishedOnIst</b></em></div>
-    @if (Model.Model.MainImageUrl != null)
-    {
-        <img class="width-100per" src="@Model.Model.MainImageUrl" alt="@Model.Model.Title" onerror="loadAlternateImage(this);" />
-        @if (!string.IsNullOrWhiteSpace(Model.Model.MainImageSource))
+    <article>
+        <h1>@Model.Model.Title</h1>
+        <div class="post-category">
+            <a asp-page="/blog/list" title="View all @CategoryConstant.Blogs">@CategoryConstant.Blogs</a> / <a asp-page="/blog/list" asp-route-subCategoryName="@subCategoryName" title="View all @subCategoryName">@subCategoryName</a>
+        </div>
+        <div class="font-15"><em><b>@Model.Model.PublishedOnIst</b></em></div>
+        @if (Model.Model.MainImageUrl != null)
         {
-            <div class="txt-right font-15"><em>Image Source: @Html.Raw(Model.Model.MainImageSource)</em></div>
+            <img class="width-100per" src="@Model.Model.MainImageUrl" alt="@Model.Model.Title" onerror="loadAlternateImage(this);" />
+            @if (!string.IsNullOrWhiteSpace(Model.Model.MainImageSource))
+            {
+                <div class="txt-right font-15"><em>Image Source: @Html.Raw(Model.Model.MainImageSource)</em></div>
+            }
         }
-    }
-    else
-    {
-        <img class="width-100per" src="~/images/static-images/alternate-post.jpg" alt="@Model.Model.Title" asp-append-version="true" />
-    }
-    <div class="data-description">
-        <p><em>@Model.Model.MetaDescription</em></p>
-        <article>
+        else
+        {
+            <img class="width-100per" src="~/images/static-images/alternate-post.jpg" alt="@Model.Model.Title" asp-append-version="true" />
+        }
+        <div class="data-description">
+            <p><em>@Model.Model.MetaDescription</em></p>
             @Html.Raw(Model.Model.Description)
-        </article>
-        @if (!string.IsNullOrWhiteSpace(Model.Model.BlogSource))
-        {
-            <div class="txt-right"><em>Post Source: @Html.Raw(Model.Model.BlogSource)</em></div>
-        }
-    </div>
+            @if (!string.IsNullOrWhiteSpace(Model.Model.BlogSource))
+            {
+                <div class="txt-right"><em>Post Source: @Html.Raw(Model.Model.BlogSource)</em></div>
+            }
+        </div>
+    </article>
     <div class="disclaimer">
         <b>*Disclaimer:</b>  <a target="_blank" asp-page="/disclaimer">Read more</a>
     </div>

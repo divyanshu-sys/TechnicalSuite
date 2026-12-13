@@ -83,75 +83,75 @@
 
 <div class="small-width">
     <partial name="AdsPartials/_ViewPageAd1Partial" model="true" />
-    <h1>@Model.Model.Title</h1>
-    <div class="post-category">
-        <a asp-page="/product/list" title="View all @CategoryConstant.Products">@CategoryConstant.Products</a> / <a asp-page="/product/list" asp-route-shopCategoryName="@shopCategoryName" title="View all @shopCategoryName">@shopCategoryName</a>
-    </div>
-    <div class="font-15"><em><b>@Model.Model.PublishedOnIst</b></em></div>
-    @if (Model.Model.MainImageUrl != null)
-    {
-        <img class="width-100per" src="@Model.Model.MainImageUrl" alt="@Model.Model.Title" onerror="loadAlternateImage(this);" />
-    }
-    else
-    {
-        <img class="width-100per" src="~/images/static-images/alternate-post.jpg" alt="@Model.Model.Title" asp-append-version="true" />
-    }
-    <div class="data-description">
-        <p><em>@Model.Model.MetaDescription</em></p>
-        <table class="no-table-border">
-            <tr>
-                <td>
-                    <strong>Price:</strong>
-                    @if (Model.Model.Mrp != Model.Model.Price)
-                    {
-                        <strike>@Model.Model.Currency@Model.Model.Mrp</strike>
-                    }
-                    <strong>@Model.Model.Currency@Model.Model.Price</strong>
-                </td>
-            </tr>
-        </table>
-        <table class="no-table-border">
-            <tr>
-                <td align="right">
-                    <button title="Add to cart" class="btn btn-cart" onclick="addToCart(this, @Model.Model.Id)"><i class="fa fa-cart-plus"></i> Add to Cart</button>
-                </td>
-            </tr>
-        </table>
-        <ul>
-            @if (Model.Model.ExchangePolicy != null)
-            {
-                <li><strong>Exchange Policy:</strong> @Model.Model.ExchangePolicy.Name</li>
-            }
-            @if (Model.Model.DeliveryPolicy != null)
-            {
-                <li><strong>Delivery Policy: </strong> @Model.Model.DeliveryPolicy.Title</li>
-            }
-            @if (Model.Model.ReturnPolicy != null)
-            {
-                <li><strong>Return Policy:</strong> @Model.Model.ReturnPolicy.Name</li>
-            }
-        </ul>
-    </div>
-    @if (Model.Model.ProductVariants.Count() > 0)
-    {
-        <div class="width-left-100per">
-            <p><strong>Similar Items:</strong></p>
-            <partial name="_VariantProductDetailGalleryCasePartial" model="Model.Model" />
+    <article>
+        <h1>@Model.Model.Title</h1>
+        <div class="post-category">
+            <a asp-page="/product/list" title="View all @CategoryConstant.Products">@CategoryConstant.Products</a> / <a asp-page="/product/list" asp-route-shopCategoryName="@shopCategoryName" title="View all @shopCategoryName">@shopCategoryName</a>
         </div>
-    }
-    <div class="clear-both"></div>
-    <div class="data-description">
-        <article>
+        <div class="font-15"><em><b>@Model.Model.PublishedOnIst</b></em></div>
+        @if (Model.Model.MainImageUrl != null)
+        {
+            <img class="width-100per" src="@Model.Model.MainImageUrl" alt="@Model.Model.Title" onerror="loadAlternateImage(this);" />
+        }
+        else
+        {
+            <img class="width-100per" src="~/images/static-images/alternate-post.jpg" alt="@Model.Model.Title" asp-append-version="true" />
+        }
+        <div class="data-description">
+            <p><em>@Model.Model.MetaDescription</em></p>
+            <table class="no-table-border">
+                <tr>
+                    <td>
+                        <strong>Price:</strong>
+                        @if (Model.Model.Mrp != Model.Model.Price)
+                        {
+                            <strike>@Model.Model.Currency@Model.Model.Mrp</strike>
+                        }
+                        <strong>@Model.Model.Currency@Model.Model.Price</strong>
+                    </td>
+                </tr>
+            </table>
+            <table class="no-table-border">
+                <tr>
+                    <td align="right">
+                        <button title="Add to cart" class="btn btn-cart" onclick="addToCart(this, @Model.Model.Id)"><i class="fa fa-cart-plus"></i> Add to Cart</button>
+                    </td>
+                </tr>
+            </table>
+            <ul>
+                @if (Model.Model.ExchangePolicy != null)
+                {
+                    <li><strong>Exchange Policy:</strong> @Model.Model.ExchangePolicy.Name</li>
+                }
+                @if (Model.Model.DeliveryPolicy != null)
+                {
+                    <li><strong>Delivery Policy: </strong> @Model.Model.DeliveryPolicy.Title</li>
+                }
+                @if (Model.Model.ReturnPolicy != null)
+                {
+                    <li><strong>Return Policy:</strong> @Model.Model.ReturnPolicy.Name</li>
+                }
+            </ul>
+        </div>
+        @if (Model.Model.ProductVariants.Count() > 0)
+        {
+            <div class="width-left-100per">
+                <p><strong>Similar Items:</strong></p>
+                <partial name="_VariantProductDetailGalleryCasePartial" model="Model.Model" />
+            </div>
+        }
+        <div class="clear-both"></div>
+        <div class="data-description">
             @Html.Raw(Model.Model.Description)
-        </article>
-        <table class="no-table-border">
-            <tr>
-                <td align="right">
-                    <button title="Add to cart" class="btn btn-cart" onclick="addToCart(this, @Model.Model.Id)"><i class="fa fa-cart-plus"></i> Add to Cart</button>
-                </td>
-            </tr>
-        </table>
-    </div>
+            <table class="no-table-border">
+                <tr>
+                    <td align="right">
+                        <button title="Add to cart" class="btn btn-cart" onclick="addToCart(this, @Model.Model.Id)"><i class="fa fa-cart-plus"></i> Add to Cart</button>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </article>
     <div class="disclaimer">
         <b>*Disclaimer:</b>  <a target="_blank" asp-page="/disclaimer">Read more</a>
     </div>
