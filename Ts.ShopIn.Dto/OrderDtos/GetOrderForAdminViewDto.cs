@@ -10,8 +10,9 @@ namespace Ts.ShopIn.Dto.OrderDtos
     {
         public CurrencyTypeDto CurrencyType { get; set; }
         public GetClientUserForOrderAdminView OrderedBy { get; set; }
-        public GetPaymentForOrderAdminView Payment { get; set; }
+        public GetPaymentForAdminViewDto Payment { get; set; }
         public PaymentModeDto PaymentMode { get; set; }
-        public virtual List<GetOrderDetailForOrderAdminView> OrderDetails { get; set; }
+        public virtual List<GetOrderDetailForAdminViewDto> OrderDetails { get; set; }
+        public decimal RefundedAmount { get; set; }
     }
 }

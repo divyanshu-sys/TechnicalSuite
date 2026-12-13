@@ -2,7 +2,7 @@
 
 namespace Ts.ShopIn.Dto.PaymentDtos
 {
-    public class GetPaymentForOrderAdminView : GetPaymentDataTableDto
+    public class GetPaymentForAdminViewDto : GetPaymentDataTableDto
     {
         public PaymentStatusHistoryDto PaymentStatusHistory { get; set; }
     }
