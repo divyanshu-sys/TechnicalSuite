@@ -12,7 +12,7 @@ namespace Ts.DotCom.Domain.Interfaces
 
         Task<Post> GetForViewAsync(int categoryId, int subCategoryId, string postLink);
 
-        Task<List<PostView>> GetPostViewWithLockByPostIdsAsync(IEnumerable<int> postIds);
+        Task<List<PostView>> GetPostViewWithLockByPostIdsAsync(IEnumerable<int> postIds, CancellationToken cancellationToken = default);
 
         void AddPostView(PostView entity);
 

@@ -280,11 +280,11 @@ namespace Ts.Infra.ShopIn.Data.Repositories
                 }).AsNoTracking().SingleOrDefaultAsync();
         }
 
-        public Task<List<ProductDetailView>> GetProductDetailViewWithLockByProductDetailIdsAsync(IEnumerable<int> productdetailIds)
+        public Task<List<ProductDetailView>> GetProductDetailViewWithLockByProductDetailIdsAsync(IEnumerable<int> productdetailIds, CancellationToken cancellationToken = default)
         {
             return dbContext.ProductDetailViews.FromSqlRaw("select * from ProductDetailViews with(rowlock, updlock, holdlock)")
                             .Where(x => productdetailIds.Contains(x.Id))
-                            .ToListAsync();
+                            .ToListAsync(cancellationToken);
         }
 
         public void AddProductDetailView(ProductDetailView entity)

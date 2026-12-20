@@ -611,12 +611,12 @@ namespace Ts.ShopIn.Service.DataServices
             return await unitOfWork.BlogRepo.GetTotalPagesVisitedLifetimeAsync();
         }
 
-        public async Task IncrementBlogView2ForBlogIdsAsync(Dictionary<int, int> data)
+        public async Task IncrementBlogView2ForBlogIdsAsync(Dictionary<int, int> data, CancellationToken cancellationToken = default)
         {
-            await unitOfWork.BeginTransactionAsync();
+            await unitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
-                var entities = await unitOfWork.BlogRepo.GetBlogViewWithLockByBlogIdsAsync(data.Select(x => x.Key));
+                var entities = await unitOfWork.BlogRepo.GetBlogViewWithLockByBlogIdsAsync(data.Select(x => x.Key), cancellationToken);
 
                 foreach (var item in data)
                 {
@@ -637,12 +637,12 @@ namespace Ts.ShopIn.Service.DataServices
                         });
                     }
                 }
-                await unitOfWork.SaveChangesAsync();
-                await unitOfWork.CommitAsync();
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+                await unitOfWork.CommitAsync(cancellationToken);
             }
             catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync();
+                await unitOfWork.RollbackAsync(cancellationToken);
                 logger.LogError(ex, "Exception occurred while incrementing blog views.");
             }
         }

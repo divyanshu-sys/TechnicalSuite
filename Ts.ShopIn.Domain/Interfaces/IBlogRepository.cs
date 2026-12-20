@@ -12,7 +12,7 @@ namespace Ts.ShopIn.Domain.Interfaces
 
         Task<Blog> GetForViewAsync(int subCategoryId, string blogLink);
 
-        Task<List<BlogView>> GetBlogViewWithLockByBlogIdsAsync(IEnumerable<int> blogIds);
+        Task<List<BlogView>> GetBlogViewWithLockByBlogIdsAsync(IEnumerable<int> blogIds, CancellationToken cancellationToken = default);
 
         void AddBlogView(BlogView entity);
 

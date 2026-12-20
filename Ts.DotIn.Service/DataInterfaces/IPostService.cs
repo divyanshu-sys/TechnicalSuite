@@ -23,9 +23,9 @@ namespace Ts.DotIn.Service.DataInterfaces
         Task<string> GetSitemapAsync();
 
         [Obsolete($"This method is deprecated. Use {nameof(IncrementPostView2ForPostIdsAsync)} instead.")]
-        Task IncrementPostViewForPostIdsAsync(IEnumerable<int> postIds);
+        Task IncrementPostViewForPostIdsAsync(IEnumerable<int> postIds, CancellationToken cancellationToken = default);
 
-        Task IncrementPostView2ForPostIdsAsync(Dictionary<int, int> data);
+        Task IncrementPostView2ForPostIdsAsync(Dictionary<int, int> data, CancellationToken cancellationToken = default);
 
         Task<int> GetTotalUniquePagesVisitedAsync(DateTimeOffset? lastViewedOnStart = null, DateTimeOffset? lastViewedOnEnd = null);
         Task<int> GetTotalPagesVisitedLifetimeAsync();

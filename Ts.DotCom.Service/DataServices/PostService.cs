@@ -656,14 +656,14 @@ namespace Ts.DotCom.Service.DataServices
             return sitemapData.SerializeToXml();
         }
 
-        public async Task IncrementPostViewForPostIdsAsync(IEnumerable<int> postIds)
+        public async Task IncrementPostViewForPostIdsAsync(IEnumerable<int> postIds, CancellationToken cancellationToken = default)
         {
-            await unitOfWork.BeginTransactionAsync();
+            await unitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
                 var groupedIds = postIds.GroupBy(id => id)
                                         .Select(group => new { Id = group.Key, Count = group.Count() });
-                var entities = await unitOfWork.PostRepo.GetPostViewWithLockByPostIdsAsync(groupedIds.Select(x => x.Id));
+                var entities = await unitOfWork.PostRepo.GetPostViewWithLockByPostIdsAsync(groupedIds.Select(x => x.Id), cancellationToken);
 
                 foreach (var group in groupedIds)
                 {
@@ -684,12 +684,12 @@ namespace Ts.DotCom.Service.DataServices
                         });
                     }
                 }
-                await unitOfWork.SaveChangesAsync();
-                await unitOfWork.CommitAsync();
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+                await unitOfWork.CommitAsync(cancellationToken);
             }
             catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync();
+                await unitOfWork.RollbackAsync(cancellationToken);
                 logger.LogError(ex, "Exception occurred while incrementing post views.");
             }
         }
@@ -823,12 +823,12 @@ namespace Ts.DotCom.Service.DataServices
             return responseResult;
         }
 
-        public async Task IncrementPostView2ForPostIdsAsync(Dictionary<int, int> data)
+        public async Task IncrementPostView2ForPostIdsAsync(Dictionary<int, int> data, CancellationToken cancellationToken = default)
         {
-            await unitOfWork.BeginTransactionAsync();
+            await unitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
-                var entities = await unitOfWork.PostRepo.GetPostViewWithLockByPostIdsAsync(data.Select(x => x.Key));
+                var entities = await unitOfWork.PostRepo.GetPostViewWithLockByPostIdsAsync(data.Select(x => x.Key), cancellationToken);
 
                 foreach (var item in data)
                 {
@@ -849,12 +849,12 @@ namespace Ts.DotCom.Service.DataServices
                         });
                     }
                 }
-                await unitOfWork.SaveChangesAsync();
-                await unitOfWork.CommitAsync();
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+                await unitOfWork.CommitAsync(cancellationToken);
             }
             catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync();
+                await unitOfWork.RollbackAsync(cancellationToken);
                 logger.LogError(ex, "Exception occurred while incrementing post views.");
             }
         }

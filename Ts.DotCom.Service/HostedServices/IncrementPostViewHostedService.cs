@@ -29,22 +29,33 @@ namespace Ts.DotCom.Service.HostedServices
                 if (!postQueue.IsEmpty)
                 {
                     var ids = postQueue.DequeueAll();
-                    await ProcessWorkAsync(ids);
+                    await ProcessWorkAsync(ids, cancellationToken);
                     logger.LogInformation($"DotCom - Database Processing: Incremented total views.");
                 }
-                await Task.Delay(TimeSpan.FromMinutes(2.01), cancellationToken);
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(12), cancellationToken);
+                }
+                catch (OperationCanceledException ex)
+                {
+                    logger.LogInformation(ex, "DotCom - IncrementPostView Hosted Service canceled during delay.");
+                }
             }
 
             logger.LogInformation("DotCom - IncrementPostView Hosted Service stopping.");
         }
 
-        private async Task ProcessWorkAsync(IEnumerable<int> ids)
+        private async Task ProcessWorkAsync(IEnumerable<int> ids, CancellationToken cancellationToken)
         {
             using var scope = serviceScopeFactory.CreateScope();
             var postService = scope.ServiceProvider.GetRequiredService<IPostService>();
             try
             {
-                await postService.IncrementPostViewForPostIdsAsync(ids);
+                await postService.IncrementPostViewForPostIdsAsync(ids, cancellationToken);
+            }
+            catch (OperationCanceledException ex)
+            {
+                logger.LogInformation(ex, "DotCom - IncrementPostView Hosted Service operation canceled.");
             }
             catch (Exception ex)
             {

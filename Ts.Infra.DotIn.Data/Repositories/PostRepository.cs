@@ -182,11 +182,11 @@ namespace Ts.Infra.DotIn.Data.Repositories
             return dbContext.Posts.AsNoTracking().SingleOrDefaultAsync(x => x.CategoryId == categoryId && x.SubCategoryId == subCategoryId && x.PostLink == postLink && x.IsPublished);
         }
 
-        public Task<List<PostView>> GetPostViewWithLockByPostIdsAsync(IEnumerable<int> postIds)
+        public Task<List<PostView>> GetPostViewWithLockByPostIdsAsync(IEnumerable<int> postIds, CancellationToken cancellationToken = default)
         {
             return dbContext.PostViews.FromSqlRaw("select * from PostViews with(rowlock, updlock, holdlock)")
                             .Where(x => postIds.Contains(x.Id))
-                            .ToListAsync();
+                            .ToListAsync(cancellationToken);
         }
 
         public void AddPostView(PostView entity)

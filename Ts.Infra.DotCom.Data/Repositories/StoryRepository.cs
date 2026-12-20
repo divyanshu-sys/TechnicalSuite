@@ -163,11 +163,11 @@ namespace Ts.Infra.DotCom.Data.Repositories
             return dbContext.Stories.AsNoTracking().SingleOrDefaultAsync(x => x.SubCategoryId == subCategoryId && x.StoryLink == storyLink && x.IsPublished);
         }
 
-        public Task<List<StoryView>> GetStoryViewWithLockByStoryIdsAsync(IEnumerable<int> storyIds)
+        public Task<List<StoryView>> GetStoryViewWithLockByStoryIdsAsync(IEnumerable<int> storyIds, CancellationToken cancellationToken = default)
         {
             return dbContext.StoryViews.FromSqlRaw("select * from StoryViews with(rowlock, updlock, holdlock)")
                             .Where(x => storyIds.Contains(x.Id))
-                            .ToListAsync();
+                            .ToListAsync(cancellationToken);
         }
 
         public void AddStoryView(StoryView entity)

@@ -21,7 +21,7 @@ namespace Ts.ShopIn.Service.DataInterfaces
         Task<ResponseMessageDto<BlogDto>> GetForViewAsync(string subCategoryName, string blogLink);
         Task<string> GetSitemapAsync();
 
-        Task IncrementBlogView2ForBlogIdsAsync(Dictionary<int, int> data);
+        Task IncrementBlogView2ForBlogIdsAsync(Dictionary<int, int> data, CancellationToken cancellationToken = default);
 
         Task<int> GetTotalUniquePagesVisitedAsync(DateTimeOffset? lastViewedOnStart = null, DateTimeOffset? lastViewedOnEnd = null);
         Task<int> GetTotalPagesVisitedLifetimeAsync();

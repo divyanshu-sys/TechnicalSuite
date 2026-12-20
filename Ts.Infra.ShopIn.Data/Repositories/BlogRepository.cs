@@ -169,11 +169,11 @@ namespace Ts.Infra.ShopIn.Data.Repositories
             return dbContext.Blogs.AsNoTracking().SingleOrDefaultAsync(x => x.SubCategoryId == subCategoryId && x.BlogLink == blogLink && x.IsPublished);
         }
 
-        public Task<List<BlogView>> GetBlogViewWithLockByBlogIdsAsync(IEnumerable<int> blogIds)
+        public Task<List<BlogView>> GetBlogViewWithLockByBlogIdsAsync(IEnumerable<int> blogIds, CancellationToken cancellationToken = default)
         {
             return dbContext.BlogViews.FromSqlRaw("select * from BlogViews with(rowlock, updlock, holdlock)")
                             .Where(x => blogIds.Contains(x.Id))
-                            .ToListAsync();
+                            .ToListAsync(cancellationToken);
         }
 
         public void AddBlogView(BlogView entity)

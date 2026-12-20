@@ -25,9 +25,9 @@ namespace Ts.DotCom.Service.DataInterfaces
         Task<string> GetSitemapAsync();
 
         [Obsolete($"This method is deprecated. Use {nameof(IncrementStoryView2ForStoryIdsAsync)} instead.")]
-        Task IncrementStoryViewForStoryIdsAsync(IEnumerable<int> storyIds);
+        Task IncrementStoryViewForStoryIdsAsync(IEnumerable<int> storyIds, CancellationToken cancellationToken = default);
 
-        Task IncrementStoryView2ForStoryIdsAsync(Dictionary<int, int> data);
+        Task IncrementStoryView2ForStoryIdsAsync(Dictionary<int, int> data, CancellationToken cancellationToken = default);
 
         Task<ResponseMessageDto<bool>> UpdateStoryRelativeAsync(int storyId, UpdateStoryRelativeDto modelDto, string userId, bool isAdmin);
         Task<ResponseMessageDto<bool>> DeleteStoryRelativeAsync(int id, string hrefLang, string userId, bool isAdmin);

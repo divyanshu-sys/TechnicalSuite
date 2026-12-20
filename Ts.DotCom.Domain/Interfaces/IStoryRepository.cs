@@ -12,7 +12,7 @@ namespace Ts.DotCom.Domain.Interfaces
 
         Task<Story> GetForViewAsync(int subCategoryId, string storyLink);
 
-        Task<List<StoryView>> GetStoryViewWithLockByStoryIdsAsync(IEnumerable<int> storyIds);
+        Task<List<StoryView>> GetStoryViewWithLockByStoryIdsAsync(IEnumerable<int> storyIds, CancellationToken cancellationToken = default);
 
         void AddStoryView(StoryView entity);
     }

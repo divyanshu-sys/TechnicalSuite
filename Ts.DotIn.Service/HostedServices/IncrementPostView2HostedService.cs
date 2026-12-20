@@ -29,22 +29,33 @@ namespace Ts.DotIn.Service.HostedServices
 
                 if (snapshot.Count > 0)
                 {
-                    await ProcessWorkAsync(snapshot);
+                    await ProcessWorkAsync(snapshot, cancellationToken);
                     logger.LogInformation($"DotIn - Database Processing: Incremented total views.");
                 }
-                await Task.Delay(TimeSpan.FromMinutes(2.03), cancellationToken);
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(10), cancellationToken);
+                }
+                catch (OperationCanceledException ex)
+                {
+                    logger.LogInformation(ex, "DotIn - IncrementPostView Hosted Service delay canceled.");
+                }
             }
 
             logger.LogInformation("DotIn - IncrementPostView Hosted Service stopping.");
         }
 
-        private async Task ProcessWorkAsync(Dictionary<int, int> data)
+        private async Task ProcessWorkAsync(Dictionary<int, int> data, CancellationToken cancellationToken)
         {
             using var scope = serviceScopeFactory.CreateScope();
             var postService = scope.ServiceProvider.GetRequiredService<IPostService>();
             try
             {
-                await postService.IncrementPostView2ForPostIdsAsync(data);
+                await postService.IncrementPostView2ForPostIdsAsync(data, cancellationToken);
+            }
+            catch (OperationCanceledException ex)
+            {
+                logger.LogInformation(ex, "DotIn - IncrementPostView Hosted Service operation canceled.");
             }
             catch (Exception ex)
             {

@@ -12,7 +12,7 @@ namespace Ts.ShopIn.Domain.Interfaces
 
         Task<ProductDetail> GetForViewAsync(int shopCategoryId, string productdetailLink, List<int> downloadableDeliveryPolicyIds);
 
-        Task<List<ProductDetailView>> GetProductDetailViewWithLockByProductDetailIdsAsync(IEnumerable<int> productdetailIds);
+        Task<List<ProductDetailView>> GetProductDetailViewWithLockByProductDetailIdsAsync(IEnumerable<int> productdetailIds, CancellationToken cancellationToken = default);
 
         void AddProductDetailView(ProductDetailView entity);
 

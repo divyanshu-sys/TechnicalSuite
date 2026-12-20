@@ -44,24 +44,24 @@ namespace Ts.Infra.ShopIn.Data.Repositories
             this.dbContext = dbContext;
         }
 
-        public Task<int> SaveChangesAsync()
+        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
-            return dbContext.SaveChangesAsync();
+            return dbContext.SaveChangesAsync(cancellationToken);
         }
 
-        public Task BeginTransactionAsync()
+        public Task BeginTransactionAsync(CancellationToken cancellationToken = default)
         {
-            return dbContext.Database.BeginTransactionAsync();
+            return dbContext.Database.BeginTransactionAsync(cancellationToken);
         }
 
-        public Task CommitAsync()
+        public Task CommitAsync(CancellationToken cancellationToken = default)
         {
-            return dbContext.Database.CurrentTransaction == null ? Task.CompletedTask : dbContext.Database.CurrentTransaction.CommitAsync();
+            return dbContext.Database.CurrentTransaction == null ? Task.CompletedTask : dbContext.Database.CurrentTransaction.CommitAsync(cancellationToken);
         }
 
-        public Task RollbackAsync()
+        public Task RollbackAsync(CancellationToken cancellationToken = default)
         {
-            return dbContext.Database.CurrentTransaction.RollbackAsync();
+            return dbContext.Database.CurrentTransaction.RollbackAsync(cancellationToken);
         }
 
         protected virtual void Dispose(bool disposing)

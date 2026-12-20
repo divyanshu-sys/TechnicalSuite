@@ -32,7 +32,7 @@ namespace Ts.ShopIn.Service.HostedServices
 
                 if (snapshotBlog.Count > 0)
                 {
-                    await ProcessBlogWorkAsync(snapshotBlog);
+                    await ProcessBlogWorkAsync(snapshotBlog, cancellationToken);
                     logger.LogInformation($"ShopDotIn - Database Processing: Incremented blog total views.");
                 }
 
@@ -40,23 +40,35 @@ namespace Ts.ShopIn.Service.HostedServices
 
                 if (snapshotProductDetail.Count > 0)
                 {
-                    await ProcessProductDetailWorkAsync(snapshotProductDetail);
+                    await ProcessProductDetailWorkAsync(snapshotProductDetail, cancellationToken);
                     logger.LogInformation($"ShopDotIn - Database Processing: Incremented product detail total views.");
                 }
 
-                await Task.Delay(TimeSpan.FromMinutes(2.04), cancellationToken);
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(14), cancellationToken);
+
+                }
+                catch (TaskCanceledException ex)
+                {
+                    logger.LogInformation(ex, "ShopDotIn - IncrementBlogAndProductDetailView Hosted Service stopping due to cancellation.");
+                }
             }
 
             logger.LogInformation("ShopDotIn - IncrementBlogAndProductDetailView Hosted Service stopping.");
         }
 
-        private async Task ProcessBlogWorkAsync(Dictionary<int, int> data)
+        private async Task ProcessBlogWorkAsync(Dictionary<int, int> data, CancellationToken cancellationToken)
         {
             using var scope = serviceScopeFactory.CreateScope();
             var blogService = scope.ServiceProvider.GetRequiredService<IBlogService>();
             try
             {
-                await blogService.IncrementBlogView2ForBlogIdsAsync(data);
+                await blogService.IncrementBlogView2ForBlogIdsAsync(data, cancellationToken);
+            }
+            catch (OperationCanceledException ex)
+            {
+                logger.LogInformation(ex, "ShopDotIn - Operation canceled while incrementing the blog view.");
             }
             catch (Exception ex)
             {
@@ -64,13 +76,17 @@ namespace Ts.ShopIn.Service.HostedServices
             }
         }
 
-        private async Task ProcessProductDetailWorkAsync(Dictionary<int, int> data)
+        private async Task ProcessProductDetailWorkAsync(Dictionary<int, int> data, CancellationToken cancellationToken)
         {
             using var scope = serviceScopeFactory.CreateScope();
             var productDetailService = scope.ServiceProvider.GetRequiredService<IProductDetailService>();
             try
             {
-                await productDetailService.IncrementProductDetailView2ForProductDetailIdsAsync(data);
+                await productDetailService.IncrementProductDetailView2ForProductDetailIdsAsync(data, cancellationToken);
+            }
+            catch (OperationCanceledException ex)
+            {
+                logger.LogInformation(ex, "ShopDotIn - Operation canceled while incrementing the product detail view.");
             }
             catch (Exception ex)
             {

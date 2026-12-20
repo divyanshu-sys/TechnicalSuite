@@ -343,14 +343,14 @@ namespace Ts.DotIn.Service.DataServices
             return sitemapData.SerializeToXml();
         }
 
-        public async Task IncrementStoryViewForStoryIdsAsync(IEnumerable<int> storyIds)
+        public async Task IncrementStoryViewForStoryIdsAsync(IEnumerable<int> storyIds, CancellationToken cancellationToken = default)
         {
-            await unitOfWork.BeginTransactionAsync();
+            await unitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
                 var groupedIds = storyIds.GroupBy(id => id)
                                         .Select(group => new { Id = group.Key, Count = group.Count() });
-                var entities = await unitOfWork.StoryRepo.GetStoryViewWithLockByStoryIdsAsync(groupedIds.Select(x => x.Id));
+                var entities = await unitOfWork.StoryRepo.GetStoryViewWithLockByStoryIdsAsync(groupedIds.Select(x => x.Id), cancellationToken);
 
                 foreach (var group in groupedIds)
                 {
@@ -371,12 +371,12 @@ namespace Ts.DotIn.Service.DataServices
                         });
                     }
                 }
-                await unitOfWork.SaveChangesAsync();
-                await unitOfWork.CommitAsync();
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+                await unitOfWork.CommitAsync(cancellationToken);
             }
             catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync();
+                await unitOfWork.RollbackAsync(cancellationToken);
                 logger.LogError(ex, "Exception occurred while incrementing story views");
             }
         }
@@ -892,12 +892,12 @@ namespace Ts.DotIn.Service.DataServices
             return responseResult;
         }
 
-        public async Task IncrementStoryView2ForStoryIdsAsync(Dictionary<int, int> data)
+        public async Task IncrementStoryView2ForStoryIdsAsync(Dictionary<int, int> data, CancellationToken cancellationToken = default)
         {
-            await unitOfWork.BeginTransactionAsync();
+            await unitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
-                var entities = await unitOfWork.StoryRepo.GetStoryViewWithLockByStoryIdsAsync(data.Select(x => x.Key));
+                var entities = await unitOfWork.StoryRepo.GetStoryViewWithLockByStoryIdsAsync(data.Select(x => x.Key), cancellationToken);
 
                 foreach (var item in data)
                 {
@@ -918,12 +918,12 @@ namespace Ts.DotIn.Service.DataServices
                         });
                     }
                 }
-                await unitOfWork.SaveChangesAsync();
-                await unitOfWork.CommitAsync();
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+                await unitOfWork.CommitAsync(cancellationToken);
             }
             catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync();
+                await unitOfWork.RollbackAsync(cancellationToken);
                 logger.LogError(ex, "Exception occurred while incrementing story views.");
             }
         }

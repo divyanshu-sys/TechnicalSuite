@@ -25,7 +25,7 @@ namespace Ts.ShopIn.Service.DataInterfaces
         Task<ResponseMessageDto<DownloadDocumentDto>> GetProductDocumentDetailAsync(int id, string userId, bool isAdmin);
         Task<string> GetSitemapAsync();
 
-        Task IncrementProductDetailView2ForProductDetailIdsAsync(Dictionary<int, int> data);
+        Task IncrementProductDetailView2ForProductDetailIdsAsync(Dictionary<int, int> data, CancellationToken cancellationToken = default);
 
         Task<int> GetTotalUniquePagesVisitedAsync(DateTimeOffset? lastViewedOnStart = null, DateTimeOffset? lastViewedOnEnd = null);
         Task<int> GetTotalPagesVisitedLifetimeAsync();
