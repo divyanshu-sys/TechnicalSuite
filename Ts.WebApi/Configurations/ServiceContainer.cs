@@ -158,63 +158,79 @@ namespace Ts.WebApi.Configurations
 
         private static IHttpClientBuilder AddResilience(this IHttpClientBuilder httpClientBuilder)
         {
-            httpClientBuilder.AddResilienceHandler("srcapi-request", (builder, context) =>
+            httpClientBuilder.AddResilienceHandler("srcapi-request", static (builder, context) =>
             {
-                var options = context.ServiceProvider
-                                     .GetRequiredService<IOptions<WebApiResilienceSetting>>()
-                                     .Value;
+                var policy = context.ServiceProvider.GetRequiredService<IOptions<WebApiResilienceSetting>>().Value.Rest.File;
 
-                var policy = options.Rest.File;
+                var logger = context.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Resilience.SrcApi");
 
+                // Outer: Retry
+                builder.AddRetry(new HttpRetryStrategyOptions
+                {
+                    MaxRetryAttempts = policy.RetryCount,
+                    Delay = TimeSpan.FromSeconds(policy.RetryDelayInSeconds),
+                    BackoffType = DelayBackoffType.Exponential,
+                    UseJitter = true,
+                    ShouldHandle = static args => ValueTask.FromResult(ShouldHandleOutcomeRetry(args.Outcome)),
+                    OnRetry = args =>
+                    {
+                        logger.LogWarning($"SrcApi request RETRYING. Attempt: {args.AttemptNumber + 1}. Reason: {args.Outcome.Exception?.Message ?? args.Outcome.Result?.StatusCode.ToString()}");
+                        return ValueTask.CompletedTask;
+                    }
+                });
+
+                // Inner: Circuit Breaker (closer to the actual HTTP call)
                 builder.AddCircuitBreaker(new HttpCircuitBreakerStrategyOptions
                 {
                     FailureRatio = policy.FailureRatio,
                     MinimumThroughput = policy.MinimumThroughput,
                     SamplingDuration = TimeSpan.FromSeconds(policy.SamplingDurationSeconds),
                     BreakDuration = TimeSpan.FromSeconds(policy.BreakDurationSeconds),
-                    ShouldHandle = static args =>
-                    {
-                        if (args.Outcome.Exception is HttpRequestException or TimeoutRejectedException)
-                            return ValueTask.FromResult(true);
-
-                        return ValueTask.FromResult(
-                            args.Outcome.Result is HttpResponseMessage r &&
-                            (
-                                r.StatusCode is HttpStatusCode.RequestTimeout or
-                                HttpStatusCode.TooManyRequests ||
-                                (int)r.StatusCode >= 500
-                            )
-                        );
-                    },
+                    ShouldHandle = static args => ValueTask.FromResult(ShouldHandleOutcomeCircuitBreaker(args.Outcome)),
                     OnOpened = args =>
                     {
-                        var logger = context.ServiceProvider
-                                            .GetRequiredService<ILoggerFactory>()
-                                            .CreateLogger("Resilience.SrcApi");
-                        logger.LogWarning("SrcApi circuit OPENED for {BreakDuration}. Reason: {Reason}",
-                            args.BreakDuration,
-                            args.Outcome.Exception?.Message ?? args.Outcome.Result?.StatusCode.ToString());
+                        logger.LogWarning(
+                            $"SrcApi circuit OPENED for {args.BreakDuration}. Reason: {args.Outcome.Exception?.Message ?? args.Outcome.Result?.StatusCode.ToString()}");
                         return ValueTask.CompletedTask;
                     },
-                    OnHalfOpened = args =>
+                    OnHalfOpened = _ =>
                     {
-                        var logger = context.ServiceProvider
-                                            .GetRequiredService<ILoggerFactory>()
-                                            .CreateLogger("Resilience.SrcApi");
                         logger.LogWarning("SrcApi circuit is HALF-OPEN (testing).");
                         return ValueTask.CompletedTask;
                     },
-                    OnClosed = args =>
+                    OnClosed = _ =>
                     {
-                        var logger = context.ServiceProvider
-                                            .GetRequiredService<ILoggerFactory>()
-                                            .CreateLogger("Resilience.SrcApi");
                         logger.LogInformation("SrcApi circuit CLOSED (service recovered).");
                         return ValueTask.CompletedTask;
                     }
                 });
             });
+
             return httpClientBuilder;
+        }
+
+        private static bool ShouldHandleOutcomeCircuitBreaker(Outcome<HttpResponseMessage> outcome)
+        {
+            if (outcome.Exception is HttpRequestException or TimeoutRejectedException)
+                return true;
+
+            if (outcome.Result is not { } response)
+                return false;
+
+            var status = response.StatusCode;
+            return status == HttpStatusCode.RequestTimeout
+                || status == HttpStatusCode.TooManyRequests
+                || (int)status >= 500;
+        }
+
+        private static bool ShouldHandleOutcomeRetry(Outcome<HttpResponseMessage> outcome)
+        {
+            if (outcome.Result is not { } response)
+                return false;
+
+            var status = response.StatusCode;
+            return status == HttpStatusCode.TooManyRequests
+                || (int)status >= 500;
         }
     }
 

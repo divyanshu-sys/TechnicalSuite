@@ -16,5 +16,7 @@
         public int MinimumThroughput { get; set; }
         public int SamplingDurationSeconds { get; set; }
         public int BreakDurationSeconds { get; set; }
+        public int RetryCount { get; set; }
+        public int RetryDelayInSeconds { get; set; }
     }
 }
