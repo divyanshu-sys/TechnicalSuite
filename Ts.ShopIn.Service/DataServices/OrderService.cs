@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
@@ -95,120 +96,140 @@ namespace Ts.ShopIn.Service.DataServices
             var paymentGatewayTypes = await dropDownService.GetPaymentGatewayTypesAsync();
             var paymentGatewayType = paymentGatewayTypes.FirstOrDefault(x => x.Name == PaymentGatewayTypeConstant.Razorpay);
 
-            await unitOfWork.BeginTransactionAsync();
+            OrderStatusDto orderStatusDto;
+            var orderStatusHelperModels = new List<OrderDetailStatusHelperModel>();
+
+            var currentUtcNow = DateTime.UtcNow;
+
+            if (userCartData.TotalAvailableItemAmount > 0)
+            {
+                orderStatusDto = orderStatuses.FirstOrDefault(x => x.Name == OrderStatusConstant.OrderInitiated);
+                orderStatusHelperModels.Add(new()
+                {
+                    OrderStatusId = orderStatusDto.Id,
+                    AddedOn = currentUtcNow
+                });
+            }
+            else
+            {
+                orderStatusDto = orderStatuses.FirstOrDefault(x => x.Name == OrderStatusConstant.OrderCompleted);
+                orderStatusHelperModels.Add(new()
+                {
+                    OrderStatusId = orderStatusDto.Id,
+                    AddedOn = currentUtcNow
+                });
+            }
+
+            var clientName = $"{user.FirstName} {user.LastName}".Trim();
+
+            var strategy = unitOfWork.CreateExecutionStrategy();
             try
             {
-                var siteSetting = await unitOfWork.NextOrderSettingRepo.GetWithLockFirstOrDefaultAsync();
-                if (siteSetting == null)
+                Order order = null;
+
+                await strategy.ExecuteAsync(async () =>
                 {
-                    await unitOfWork.RollbackAsync();
-                    responseResult.ErrorMessage.Add("Site setting not found. Please contact admin.");
+                    order = null;
+
+                    await unitOfWork.BeginTransactionAsync();
+                    try
+                    {
+                        var siteSetting = await unitOfWork.NextOrderSettingRepo.GetWithLockFirstOrDefaultAsync();
+                        if (siteSetting == null)
+                        {
+                            responseResult.ErrorMessage.Add("Site setting not found. Please contact admin.");
+                            await unitOfWork.RollbackAsync();
+                        }
+                        else
+                        {
+                            var orderNumber = randomService.GenerateOrderNumber(user.FirstName, 3, siteSetting.NextOrderNumber.ToString());
+
+                            order = new Order
+                            {
+                                OrderNumber = orderNumber,
+                                ClientName = clientName,
+                                PaymentModeId = paymentMode.Id,
+                                TotalItemCount = userCartData.TotalAvailableItemCount,
+                                CurrencyTypeId = currencyType.Id,
+                                TotalAmount = userCartData.TotalAvailableItemAmount,
+                                UserId = userId,
+                                OrderedOn = currentUtcNow,
+                                OrderDetails = userCartData.ProductDetails.Where(x => x.ProductDetail.IsAvailable).Select(x => new OrderDetail
+                                {
+                                    OrderStatusId = orderStatusDto.Id,
+                                    ProductDetailId = x.ProductDetailId,
+                                    Title = x.ProductDetail.Title,
+                                    ItemCount = x.ItemCount,
+                                    CurrencyTypeId = currencyType.Id,
+                                    ItemPrice = x.ProductDetail.Price,
+                                    TotalPrice = x.TotalPrice,
+                                    ShopCategoryId = x.ProductDetail.ShopCategoryId,
+                                    ExchangePolicyId = x.ProductDetail.ExchangePolicyId,
+                                    DeliveryPolicyId = x.ProductDetail.DeliveryPolicyId,
+                                    ReturnPolicyId = x.ProductDetail.ReturnPolicyId,
+                                    CreatedOn = currentUtcNow,
+                                    UpdatedOn = orderStatusDto.Name == OrderStatusConstant.OrderCompleted ? currentUtcNow : null,
+                                    OrderDetailStatusHistories = new()
+                                    {
+                                        OrderStatuses = JsonConvert.SerializeObject(orderStatusHelperModels)
+                                    }
+                                }).ToList()
+                            };
+
+                            siteSetting.NextOrderNumber += 1;
+
+                            unitOfWork.OrderRepo.Create(order);
+                            await unitOfWork.SaveChangesAsync();
+                            if (userCartData.TotalAvailableItemAmount == 0)
+                            {
+                                await unitOfWork.CartRepo.DeleteByUserIdAsync(userId);
+                            }
+                            await unitOfWork.CommitAsync();
+                        }
+                    }
+                    catch
+                    {
+                        await unitOfWork.RollbackAsync();
+                        throw;
+                    }
+                });
+
+                if (order == null)
                     return responseResult;
-                }
-
-                var orderNumber = randomService.GenerateOrderNumber(user.FirstName, 3, siteSetting.NextOrderNumber.ToString());
-
-                var orderStatusHelperModels = new List<OrderDetailStatusHelperModel>();
-                OrderStatusDto orderStatusDto;
-                RazorPayOrderHelperModel razorpayOrder = null;
-                var currentUtcNow = DateTime.UtcNow;
 
                 if (userCartData.TotalAvailableItemAmount > 0)
                 {
-                    razorpayOrder = await razorpayService.CreateOrderAsync(userCartData.TotalAvailableItemAmount, userCartData.CurrencyLetter, orderNumber, apiKey, keySecret);
+                    var razorpayOrder = await razorpayService.CreateOrderAsync(userCartData.TotalAvailableItemAmount, userCartData.CurrencyLetter, order.OrderNumber, apiKey, keySecret);
 
                     if (razorpayOrder == null)
                     {
-                        await unitOfWork.RollbackAsync();
-                        responseResult.ErrorMessage.Add("Failed to create order. Please try again.");
-                        return responseResult;
+                        responseResult.ErrorMessage.Add("Razorpay order creation failed. Please try again.");
                     }
-
-                    orderStatusDto = orderStatuses.FirstOrDefault(x => x.Name == OrderStatusConstant.OrderInitiated);
-                    orderStatusHelperModels.Add(new()
+                    else
                     {
-                        OrderStatusId = orderStatusDto.Id,
-                        AddedOn = currentUtcNow
-                    });
-                }
-                else
-                {
-                    orderStatusDto = orderStatuses.FirstOrDefault(x => x.Name == OrderStatusConstant.OrderCompleted);
-                    orderStatusHelperModels.Add(new()
-                    {
-                        OrderStatusId = orderStatusDto.Id,
-                        AddedOn = currentUtcNow
-                    });
-                }
-
-                var productDescription = $"OrderNumber: {orderNumber}";
-                var clientName = $"{user.FirstName} {user.LastName}".Trim();
-
-                var order = new Order
-                {
-                    OrderNumber = orderNumber,
-                    ClientName = clientName,
-                    PaymentModeId = paymentMode.Id,
-                    TotalItemCount = userCartData.TotalAvailableItemCount,
-                    CurrencyTypeId = currencyType.Id,
-                    TotalAmount = userCartData.TotalAvailableItemAmount,
-                    UserId = userId,
-                    OrderedOn = currentUtcNow,
-                    OrderDetails = userCartData.ProductDetails.Where(x => x.ProductDetail.IsAvailable).Select(x => new OrderDetail
-                    {
-                        OrderStatusId = orderStatusDto.Id,
-                        ProductDetailId = x.ProductDetailId,
-                        Title = x.ProductDetail.Title,
-                        ItemCount = x.ItemCount,
-                        CurrencyTypeId = currencyType.Id,
-                        ItemPrice = x.ProductDetail.Price,
-                        TotalPrice = x.TotalPrice,
-                        ShopCategoryId = x.ProductDetail.ShopCategoryId,
-                        ExchangePolicyId = x.ProductDetail.ExchangePolicyId,
-                        DeliveryPolicyId = x.ProductDetail.DeliveryPolicyId,
-                        ReturnPolicyId = x.ProductDetail.ReturnPolicyId,
-                        CreatedOn = currentUtcNow,
-                        UpdatedOn = orderStatusDto.Name == OrderStatusConstant.OrderCompleted ? currentUtcNow : null,
-                        OrderDetailStatusHistories = new()
+                        order.Payment = new()
                         {
-                            OrderStatuses = JsonConvert.SerializeObject(orderStatusHelperModels)
-                        }
-                    }).ToList()
-                };
+                            Pay_Order_Id = razorpayOrder.Id,
+                            PaymentGatewayTypeId = paymentGatewayType.Id,
+                            CreatedOn = currentUtcNow
+                        };
 
-                siteSetting.NextOrderNumber += 1;
+                        await unitOfWork.SaveChangesAsync();
 
-                if (userCartData.TotalAvailableItemAmount > 0)
-                {
-                    order.Payment = new()
-                    {
-                        Pay_Order_Id = razorpayOrder.Id,
-                        PaymentGatewayTypeId = paymentGatewayType.Id,
-                        CreatedOn = currentUtcNow
-                    };
-                }
-                else
-                {
-                    await unitOfWork.CartRepo.DeleteByUserIdAsync(userId);
-                }
+                        var productDescription = $"OrderNumber: {order.OrderNumber}";
 
-                unitOfWork.OrderRepo.Create(order);
-                await unitOfWork.SaveChangesAsync();
-                await unitOfWork.CommitAsync();
-
-                if (userCartData.TotalAvailableItemAmount > 0)
-                {
-                    responseResult.Data = new()
-                    {
-                        RazorpayApiKey = apiKey,
-                        IsPaymentRequired = true,
-                        Order_Id = razorpayOrder.Id,
-                        ClientName = clientName,
-                        ClientEmail = user.Email,
-                        ClientFullPhoneCodeNumber = user.PhoneNumberConfirmed ? $"{user.PhoneCode}{user.PhoneNumber}" : null,
-                        OrderNumber = orderNumber,
-                        Description = productDescription
-                    };
+                        responseResult.Data = new()
+                        {
+                            RazorpayApiKey = apiKey,
+                            IsPaymentRequired = true,
+                            Order_Id = razorpayOrder.Id,
+                            ClientName = clientName,
+                            ClientEmail = user.Email,
+                            ClientFullPhoneCodeNumber = user.PhoneNumberConfirmed ? $"{user.PhoneCode}{user.PhoneNumber}" : null,
+                            OrderNumber = order.OrderNumber,
+                            Description = productDescription
+                        };
+                    }
                 }
                 else
                 {
@@ -217,7 +238,6 @@ namespace Ts.ShopIn.Service.DataServices
             }
             catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync();
                 logger.LogError(ex, "Error creating order.");
                 responseResult.ErrorMessage.Add("Database operation failed. please try again.");
             }
@@ -244,45 +264,71 @@ namespace Ts.ShopIn.Service.DataServices
             var orderStatuses = await dropDownService.GetOrderStatusesAsync();
             var currencyTypes = await dropDownService.GetCurrencyTypesAsync();
 
-            await unitOfWork.BeginTransactionAsync();
+            var strategy = unitOfWork.CreateExecutionStrategy();
             try
             {
-                var entity = await unitOfWork.PaymentRepo.GetRazorpayPaymentWithLockByAsync(null, razorpayPayment.OrderId, userId);
-                if (entity == null)
+                var sendEmail = false;
+                PaymentStatusDto newPaymentStatus = null;
+                Payment entity = null;
+
+                await strategy.ExecuteAsync(async () =>
                 {
-                    await unitOfWork.RollbackAsync();
-                    responseResult.ErrorMessage.Add("Payment not found.");
-                    return responseResult;
-                }
+                    sendEmail = false;
+                    newPaymentStatus = null;
+                    entity = null;
 
-                var paymentGatewayType = paymentGatewayTypes.FirstOrDefault(x => x.Id == entity.PaymentGatewayTypeId);
+                    await unitOfWork.BeginTransactionAsync();
+                    try
+                    {
+                        entity = await unitOfWork.PaymentRepo.GetRazorpayPaymentWithLockByAsync(null, razorpayPayment.OrderId, userId);
+                        if (entity == null)
+                        {
+                            responseResult.ErrorMessage.Add("Payment not found.");
+                            await unitOfWork.RollbackAsync();
+                        }
+                        else
+                        {
+                            var paymentGatewayType = paymentGatewayTypes.FirstOrDefault(x => x.Id == entity.PaymentGatewayTypeId);
 
-                var razorpayPaymentStatus = paymentStatuses.Where(x => x.PaymentGatewayTypeId == paymentGatewayType.Id);
-                var oldPaymentStatus = razorpayPaymentStatus.FirstOrDefault(x => x.Id == entity.PaymentStatusId);
-                var newPaymentStatus = razorpayPaymentStatus.FirstOrDefault(x => x.Name.Equals(razorpayPayment.Status, StringComparison.OrdinalIgnoreCase));
+                            var razorpayPaymentStatus = paymentStatuses.Where(x => x.PaymentGatewayTypeId == paymentGatewayType.Id);
+                            var oldPaymentStatus = razorpayPaymentStatus.FirstOrDefault(x => x.Id == entity.PaymentStatusId);
+                            newPaymentStatus = razorpayPaymentStatus.FirstOrDefault(x => x.Name.Equals(razorpayPayment.Status, StringComparison.OrdinalIgnoreCase));
 
-                var orderStatus = orderStatuses.FirstOrDefault(x => x.Name == RazorpayPaymentStatusConstant.GetOrderStatusConstantBy(newPaymentStatus.Name));
+                            var orderStatus = orderStatuses.FirstOrDefault(x => x.Name == RazorpayPaymentStatusConstant.GetOrderStatusConstantBy(newPaymentStatus.Name));
 
-                var isValidTransition = RazorpayPaymentStatusConstant.IsValidTransition(oldPaymentStatus?.Name, newPaymentStatus.Name);
+                            var isValidTransition = RazorpayPaymentStatusConstant.IsValidTransition(oldPaymentStatus?.Name, newPaymentStatus.Name);
 
-                if (newPaymentStatus.Name != RazorpayPaymentStatusConstant.Failed)
-                    await unitOfWork.CartRepo.DeleteByUserIdAsync(userId);
+                            if (entity.Pay_Created_At == null || entity.Pay_Created_At < razorpayPayment.CreatedAt || isValidTransition)
+                            {
+                                if (newPaymentStatus.Name == RazorpayPaymentStatusConstant.Captured)
+                                {
+                                    await unitOfWork.CartRepo.DeleteByUserIdAsync(userId);
+                                }
 
-                if (entity.Pay_Created_At == null || entity.Pay_Created_At < razorpayPayment.CreatedAt || isValidTransition)
-                {
-                    SetPaymentCommon(razorpayPayment, orderStatus, entity, newPaymentStatus, currencyTypes);
-                    await unitOfWork.SaveChangesAsync();
+                                SetPaymentCommon(razorpayPayment, orderStatus, entity, newPaymentStatus, currencyTypes);
+                                await unitOfWork.SaveChangesAsync();
+                                await unitOfWork.CommitAsync();
+                                sendEmail = true;
+                            }
+                            else
+                            {
+                                await unitOfWork.RollbackAsync();
+                            }
+                        }
+                        responseResult.Data = true;
+                    }
+                    catch
+                    {
+                        await unitOfWork.RollbackAsync();
+                        throw;
+                    }
+                });
 
-                    if (newPaymentStatus.Name != RazorpayPaymentStatusConstant.Authorized)
-                        _ = emailShopInMessageService.NotifyOrderStatusAsync(RazorpayPaymentStatusConstant.GetPaymentStatusConstantStatusMessageBy(newPaymentStatus.Name), entity.Order.OrderNumber, entity.Order.OrderedBy.Email, entity.Order.ClientName, logger);
-                }
-
-                await unitOfWork.CommitAsync();
-                responseResult.Data = true;
+                if (sendEmail && newPaymentStatus?.Name != RazorpayPaymentStatusConstant.Authorized)
+                    _ = emailShopInMessageService.NotifyOrderStatusAsync(RazorpayPaymentStatusConstant.GetPaymentStatusConstantStatusMessageBy(newPaymentStatus.Name), entity.Order.OrderNumber, entity.Order.OrderedBy.Email, entity.Order.ClientName, logger);
             }
             catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync();
                 logger.LogError(ex, "Error verifying payment.");
                 responseResult.ErrorMessage.Add("Payment is successfull, database operation failed. Please check your order after sometime.");
             }
@@ -309,63 +355,85 @@ namespace Ts.ShopIn.Service.DataServices
             var orderStatuses = await dropDownService.GetOrderStatusesAsync();
             var currencyTypes = await dropDownService.GetCurrencyTypesAsync();
 
-            await unitOfWork.BeginTransactionAsync();
+            var strategy = unitOfWork.CreateExecutionStrategy();
             try
             {
-                var entity = await unitOfWork.PaymentRepo.GetRazorpayPaymentWithLockByAsync(razorpayPaymentId, razorpayPayment.OrderId, userId);
-                if (entity == null)
+                var sendEmail = false;
+                PaymentStatusDto newPaymentStatus = null;
+                string paymentStatusMessage = null;
+                Payment entity = null;
+
+                await strategy.ExecuteAsync(async () =>
                 {
-                    await unitOfWork.RollbackAsync();
-                    responseResult.ErrorMessage.Add("Payment not found.");
-                    return responseResult;
-                }
+                    sendEmail = false;
+                    newPaymentStatus = null;
+                    paymentStatusMessage = null;
+                    entity = null;
 
-                var paymentGatewayType = paymentGatewayTypes.FirstOrDefault(x => x.Id == entity.PaymentGatewayTypeId);
-
-                if (paymentGatewayType.Name == PaymentGatewayTypeConstant.Razorpay)
-                {
-                    var razorpayPaymentStatus = paymentStatuses.Where(x => x.PaymentGatewayTypeId == paymentGatewayType.Id);
-
-                    var oldPaymentStatus = razorpayPaymentStatus.FirstOrDefault(x => x.Id == entity.PaymentStatusId);
-                    var newPaymentStatus = razorpayPaymentStatus.FirstOrDefault(x => x.Name == razorpayPayment.Status);
-
-                    var orderStatus = orderStatuses.FirstOrDefault(x => x.Name == RazorpayPaymentStatusConstant.GetOrderStatusConstantBy(newPaymentStatus.Name));
-
-                    var paymentStatusMessage = RazorpayPaymentStatusConstant.GetPaymentStatusConstantStatusMessageBy(newPaymentStatus.Name);
-
-                    var isValidTransition = RazorpayPaymentStatusConstant.IsValidTransition(oldPaymentStatus?.Name, newPaymentStatus.Name);
-
-                    if (entity.Pay_Created_At == null || entity.Pay_Created_At < razorpayPayment.CreatedAt || isValidTransition)
+                    await unitOfWork.BeginTransactionAsync();
+                    try
                     {
-                        SetPaymentCommon(razorpayPayment, orderStatus, entity, newPaymentStatus, currencyTypes);
+                        entity = await unitOfWork.PaymentRepo.GetRazorpayPaymentWithLockByAsync(razorpayPaymentId, razorpayPayment.OrderId, userId);
+                        if (entity == null)
+                        {
+                            responseResult.ErrorMessage.Add("Payment not found.");
+                            await unitOfWork.RollbackAsync();
+                        }
+                        else
+                        {
+                            var paymentGatewayType = paymentGatewayTypes.FirstOrDefault(x => x.Id == entity.PaymentGatewayTypeId);
 
-                        await unitOfWork.SaveChangesAsync();
-                        await unitOfWork.CommitAsync();
+                            if (paymentGatewayType.Name == PaymentGatewayTypeConstant.Razorpay)
+                            {
+                                var razorpayPaymentStatus = paymentStatuses.Where(x => x.PaymentGatewayTypeId == paymentGatewayType.Id);
 
-                        if (newPaymentStatus.Name != RazorpayPaymentStatusConstant.Authorized)
-                            _ = emailShopInMessageService.NotifyOrderStatusAsync(paymentStatusMessage, entity.Order.OrderNumber, entity.Order.OrderedBy.Email, entity.Order.ClientName, logger);
+                                var oldPaymentStatus = razorpayPaymentStatus.FirstOrDefault(x => x.Id == entity.PaymentStatusId);
+                                newPaymentStatus = razorpayPaymentStatus.FirstOrDefault(x => x.Name == razorpayPayment.Status);
+
+                                var orderStatus = orderStatuses.FirstOrDefault(x => x.Name == RazorpayPaymentStatusConstant.GetOrderStatusConstantBy(newPaymentStatus.Name));
+
+                                paymentStatusMessage = RazorpayPaymentStatusConstant.GetPaymentStatusConstantStatusMessageBy(newPaymentStatus.Name);
+
+                                var isValidTransition = RazorpayPaymentStatusConstant.IsValidTransition(oldPaymentStatus?.Name, newPaymentStatus.Name);
+
+                                if (entity.Pay_Created_At == null || entity.Pay_Created_At < razorpayPayment.CreatedAt || isValidTransition)
+                                {
+                                    SetPaymentCommon(razorpayPayment, orderStatus, entity, newPaymentStatus, currencyTypes);
+
+                                    await unitOfWork.SaveChangesAsync();
+                                    await unitOfWork.CommitAsync();
+                                    sendEmail = true;
+                                }
+                                else
+                                {
+                                    await unitOfWork.RollbackAsync();
+                                }
+
+                                responseResult.Data = new()
+                                {
+                                    PaymentStatus = paymentStatusMessage,
+                                    OrderNumber = entity.Order.OrderNumber
+                                };
+                            }
+                            else
+                            {
+                                responseResult.ErrorMessage.Add("No Payment Gateway Type found for the payment.");
+                                await unitOfWork.RollbackAsync();
+                            }
+                        }
                     }
-                    else
+                    catch
                     {
                         await unitOfWork.RollbackAsync();
+                        throw;
                     }
+                });
 
-                    responseResult.Data = new()
-                    {
-                        PaymentStatus = paymentStatusMessage,
-                        OrderNumber = entity.Order.OrderNumber
-                    };
-                }
-                else
-                {
-                    await unitOfWork.RollbackAsync();
-                    responseResult.ErrorMessage.Add("No Payment Gateway Type found for the payment.");
-                    return responseResult;
-                }
+                if (sendEmail && newPaymentStatus.Name != RazorpayPaymentStatusConstant.Authorized)
+                    _ = emailShopInMessageService.NotifyOrderStatusAsync(paymentStatusMessage, entity.Order.OrderNumber, entity.Order.OrderedBy.Email, entity.Order.ClientName, logger);
             }
             catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync();
                 logger.LogError(ex, "Error fetching payment status.");
                 responseResult.ErrorMessage.Add("Database operation failed. Please check your order after sometime.");
             }
@@ -515,47 +583,67 @@ namespace Ts.ShopIn.Service.DataServices
             var orderStatuses = await dropDownService.GetOrderStatusesAsync();
             var currencyTypes = await dropDownService.GetCurrencyTypesAsync();
 
-            await unitOfWork.BeginTransactionAsync();
+            var strategy = unitOfWork.CreateExecutionStrategy();
             try
             {
-                var entity = await unitOfWork.PaymentRepo.GetRazorpayPaymentWithLockByAsync(null, razorpayPayment.OrderId, null);
-                if (entity == null)
+                var sendEmail = false;
+                PaymentStatusDto newPaymentStatus = null;
+                Payment entity = null;
+
+                await strategy.ExecuteAsync(async () =>
                 {
-                    await unitOfWork.RollbackAsync();
-                    responseResult.ErrorMessage.Add("Payment not found.");
-                    return responseResult;
-                }
+                    sendEmail = false;
+                    newPaymentStatus = null;
+                    entity = null;
 
-                var paymentGatewayType = paymentGatewayTypes.FirstOrDefault(x => x.Id == entity.PaymentGatewayTypeId);
+                    await unitOfWork.BeginTransactionAsync();
+                    try
+                    {
+                        var entity = await unitOfWork.PaymentRepo.GetRazorpayPaymentWithLockByAsync(null, razorpayPayment.OrderId, null);
+                        if (entity == null)
+                        {
+                            responseResult.ErrorMessage.Add("Payment not found.");
+                            await unitOfWork.RollbackAsync();
+                        }
+                        else
+                        {
+                            var paymentGatewayType = paymentGatewayTypes.FirstOrDefault(x => x.Id == entity.PaymentGatewayTypeId);
 
-                var razorpayPaymentStatus = paymentStatuses.Where(x => x.PaymentGatewayTypeId == paymentGatewayType.Id);
-                var oldPaymentStatus = razorpayPaymentStatus.FirstOrDefault(x => x.Id == entity.PaymentStatusId);
-                var newPaymentStatus = razorpayPaymentStatus.FirstOrDefault(x => x.Name.Equals(razorpayPayment.Status, StringComparison.OrdinalIgnoreCase));
+                            var razorpayPaymentStatus = paymentStatuses.Where(x => x.PaymentGatewayTypeId == paymentGatewayType.Id);
+                            var oldPaymentStatus = razorpayPaymentStatus.FirstOrDefault(x => x.Id == entity.PaymentStatusId);
+                            var newPaymentStatus = razorpayPaymentStatus.FirstOrDefault(x => x.Name.Equals(razorpayPayment.Status, StringComparison.OrdinalIgnoreCase));
 
-                var orderStatus = orderStatuses.FirstOrDefault(x => x.Name == RazorpayPaymentStatusConstant.GetOrderStatusConstantBy(newPaymentStatus.Name));
+                            var orderStatus = orderStatuses.FirstOrDefault(x => x.Name == RazorpayPaymentStatusConstant.GetOrderStatusConstantBy(newPaymentStatus.Name));
 
-                var isValidTransition = RazorpayPaymentStatusConstant.IsValidTransition(oldPaymentStatus?.Name, newPaymentStatus.Name);
+                            var isValidTransition = RazorpayPaymentStatusConstant.IsValidTransition(oldPaymentStatus?.Name, newPaymentStatus.Name);
 
-                if (entity.Pay_Created_At == null || entity.Pay_Created_At < razorpayPayment.CreatedAt || isValidTransition)
-                {
-                    SetPaymentCommon(razorpayPayment, orderStatus, entity, newPaymentStatus, currencyTypes);
+                            if (entity.Pay_Created_At == null || entity.Pay_Created_At < razorpayPayment.CreatedAt || isValidTransition)
+                            {
+                                SetPaymentCommon(razorpayPayment, orderStatus, entity, newPaymentStatus, currencyTypes);
 
-                    await unitOfWork.SaveChangesAsync();
-                    await unitOfWork.CommitAsync();
+                                await unitOfWork.SaveChangesAsync();
+                                await unitOfWork.CommitAsync();
+                            }
+                            else
+                            {
+                                await unitOfWork.RollbackAsync();
+                            }
 
-                    if (newPaymentStatus.Name != RazorpayPaymentStatusConstant.Authorized)
-                        _ = emailShopInMessageService.NotifyOrderStatusAsync(RazorpayPaymentStatusConstant.GetPaymentStatusConstantStatusMessageBy(newPaymentStatus.Name), entity.Order.OrderNumber, entity.Order.OrderedBy.Email, entity.Order.ClientName, logger);
-                }
-                else
-                {
-                    await unitOfWork.RollbackAsync();
-                }
+                        }
+                        responseResult.Data = true;
+                    }
+                    catch
+                    {
+                        await unitOfWork.RollbackAsync();
+                        throw;
+                    }
+                });
 
-                responseResult.Data = true;
+                if (sendEmail && newPaymentStatus.Name != RazorpayPaymentStatusConstant.Authorized)
+                    _ = emailShopInMessageService.NotifyOrderStatusAsync(RazorpayPaymentStatusConstant.GetPaymentStatusConstantStatusMessageBy(newPaymentStatus.Name), entity.Order.OrderNumber, entity.Order.OrderedBy.Email, entity.Order.ClientName, logger);
             }
             catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync();
                 logger.LogError(ex, "Error processing razorpay webhook.");
                 responseResult.ErrorMessage.Add("Payment verification is successfull, database operation failed.");
             }

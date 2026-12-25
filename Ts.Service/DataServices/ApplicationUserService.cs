@@ -434,65 +434,85 @@ namespace Ts.Service.DataServices
             if (string.IsNullOrWhiteSpace(userId))
                 throw new ArgumentException(ExceptionMessageConstant.ValueNotSpecified, nameof(userId));
 
+
             var responseResult = new ResponseMessageDto<ApplicationUserDto>();
 
-            await unitOfWork.BeginTransactionAsync();
+            var strategy = unitOfWork.CreateExecutionStrategy();
             try
             {
-                var siteSetting = await unitOfWork.NextUserSettingRepo.GetWithLockFirstOrDefaultAsync();
-                if (siteSetting == null)
+                var sendEmail = false;
+                ApplicationUser user = null;
+
+                await strategy.ExecuteAsync(async () =>
                 {
-                    await unitOfWork.RollbackAsync();
-                    responseResult.ErrorMessage.Add("Site setting not found. Please contact administrator");
-                    return responseResult;
-                }
+                    sendEmail = false;
+                    user = null;
 
-                var date = DateTime.UtcNow;
-
-                var user = mapper.Map<ApplicationUser>(modelDto);
-                user.CreatedById = userId;
-                user.CreatedOn = date;
-                user.ChangePassword = true;
-                user.IsActive = true;
-                user.CanLogin = true;
-                user.UserName = randomService.GenerateUserName(user.FirstName, 3, siteSetting.NextUserNumber.ToString());
-
-                var address = mapper.Map<Address>(modelDto.Address);
-                address.CreatedById = userId;
-                address.CreatedOn = date;
-                address.IsActive = true;
-                user.Addresses = new()
-                {
-                    address
-                };
-
-                siteSetting.NextUserNumber += 1;
-                await unitOfWork.SaveChangesAsync();
-                var createResult = await userManager.CreateAsync(user);
-                await unitOfWork.CommitAsync();
-
-                if (createResult.Succeeded)
-                {
-                    responseResult.Data = mapper.Map<ApplicationUserDto>(user);
-                    var addPasswordResult = await userManager.AddPasswordAsync(user, modelDto.Password);
-                    if (addPasswordResult.Succeeded)
+                    await unitOfWork.BeginTransactionAsync();
+                    try
                     {
-                        bool success = await SendEmailConfirmationWithPasswordAsync(user, modelDto.Password);
-                        if (!success)
-                            responseResult.ErrorMessage.Add("Problem in sending email verification link.");
-                        _ = emailMessageService.NotifyUserRegistrationToAdministratorAsync(user.FirstName, user.LastName, user.UserName, logger);
+                        var siteSetting = await unitOfWork.NextUserSettingRepo.GetWithLockFirstOrDefaultAsync();
+                        if (siteSetting == null)
+                        {
+                            responseResult.ErrorMessage.Add("Site setting not found. Please contact administrator");
+                            await unitOfWork.RollbackAsync();
+                        }
+                        else
+                        {
+                            var date = DateTime.UtcNow;
+
+                            user = mapper.Map<ApplicationUser>(modelDto);
+                            user.CreatedById = userId;
+                            user.CreatedOn = date;
+                            user.ChangePassword = true;
+                            user.IsActive = true;
+                            user.CanLogin = true;
+                            user.UserName = randomService.GenerateUserName(user.FirstName, 3, siteSetting.NextUserNumber.ToString());
+
+                            var address = mapper.Map<Address>(modelDto.Address);
+                            address.CreatedById = userId;
+                            address.CreatedOn = date;
+                            address.IsActive = true;
+                            user.Addresses = new()
+                            {
+                                address
+                            };
+
+                            siteSetting.NextUserNumber += 1;
+                            await unitOfWork.SaveChangesAsync();
+                            var createResult = await userManager.CreateAsync(user, modelDto.Password);
+
+                            if (createResult.Succeeded)
+                            {
+                                await unitOfWork.CommitAsync();
+                                sendEmail = true;
+                                responseResult.Data = mapper.Map<ApplicationUserDto>(user);
+                            }
+                            else if (createResult.Errors.Any())
+                            {
+                                foreach (var error in createResult.Errors)
+                                    responseResult.ErrorMessage.Add(error.Description);
+                                await unitOfWork.RollbackAsync();
+                            }
+                        }
                     }
-                    if (addPasswordResult.Errors.Any())
-                        foreach (var error in addPasswordResult.Errors)
-                            responseResult.ErrorMessage.Add(error.Description);
+                    catch
+                    {
+                        await unitOfWork.RollbackAsync();
+                        throw;
+                    }
+                });
+
+                if (sendEmail)
+                {
+                    bool success = await SendEmailConfirmationWithPasswordAsync(user, modelDto.Password);
+                    if (!success)
+                        responseResult.ErrorMessage.Add("Problem in sending email verification link.");
+                    _ = emailMessageService.NotifyUserRegistrationToAdministratorAsync(user.FirstName, user.LastName, user.UserName, logger);
                 }
-                else if (createResult.Errors.Any())
-                    foreach (var error in createResult.Errors)
-                        responseResult.ErrorMessage.Add(error.Description);
             }
             catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync();
                 logger.LogError(ex, "Error while registering user.");
             }
 

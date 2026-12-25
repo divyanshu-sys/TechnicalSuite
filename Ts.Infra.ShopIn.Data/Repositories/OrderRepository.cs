@@ -53,10 +53,12 @@ namespace Ts.Infra.ShopIn.Data.Repositories
                         }
                 }
             }
-            if (orderQueriableEntity != null)
-                queriableEntity = orderQueriableEntity.AsQueryable();
+            else
+            {
+                orderQueriableEntity = queriableEntity.OrderByDescending(x => x.OrderedOn);
+            }
 
-            return queriableEntity
+            return orderQueriableEntity
                 .Skip(requestModel.Start).Take(requestModel.Length).Select(x => new Order
                 {
                     Id = x.Id,

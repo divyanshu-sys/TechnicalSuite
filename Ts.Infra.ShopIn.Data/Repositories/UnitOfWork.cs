@@ -1,4 +1,5 @@
-﻿using Ts.Infra.ShopIn.Data.Context;
+﻿using Microsoft.EntityFrameworkCore.Storage;
+using Ts.Infra.ShopIn.Data.Context;
 using Ts.ShopIn.Domain.Interfaces;
 namespace Ts.Infra.ShopIn.Data.Repositories
 {
@@ -47,6 +48,11 @@ namespace Ts.Infra.ShopIn.Data.Repositories
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             return dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        public IExecutionStrategy CreateExecutionStrategy()
+        {
+            return dbContext.Database.CreateExecutionStrategy();
         }
 
         public Task BeginTransactionAsync(CancellationToken cancellationToken = default)

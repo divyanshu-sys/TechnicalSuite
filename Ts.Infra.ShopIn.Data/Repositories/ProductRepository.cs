@@ -90,10 +90,12 @@ namespace Ts.Infra.ShopIn.Data.Repositories
                         }
                 }
             }
-            if (orderQueriableEntity != null)
-                queriableEntity = orderQueriableEntity.AsQueryable();
+            else
+            {
+                orderQueriableEntity = queriableEntity.OrderByDescending(x => x.CreatedOn);
+            }
 
-            return queriableEntity.Skip(requestModel.Start).Take(requestModel.Length).Select(x => new Product
+            return orderQueriableEntity.Skip(requestModel.Start).Take(requestModel.Length).Select(x => new Product
             {
                 Id = x.Id,
                 Title = x.Title,
@@ -139,6 +141,7 @@ namespace Ts.Infra.ShopIn.Data.Repositories
                 ProductVariants = x.ProductVariants
                     .Where(pv => pv.ProductDetail.IsPublished && pv.ProductDetail.IsAvailable
                     && (pv.ProductDetail.Stock > 0 || downloadableDeliveryPolicyIds.Contains(pv.ProductDetail.DeliveryPolicyId)))
+                    .OrderByDescending(pv => pv.ProductDetail.PublishedOn)
                     .Take(1)
                     .Select(pv => new ProductVariant
                     {

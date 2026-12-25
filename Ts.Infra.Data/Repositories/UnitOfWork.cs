@@ -1,4 +1,5 @@
-﻿using Ts.Domain.Interfaces;
+﻿using Microsoft.EntityFrameworkCore.Storage;
+using Ts.Domain.Interfaces;
 using Ts.Infra.Data.Context;
 namespace Ts.Infra.Data.Repositories
 {
@@ -55,6 +56,11 @@ namespace Ts.Infra.Data.Repositories
         public Task<int> SaveChangesAsync()
         {
             return dbContext.SaveChangesAsync();
+        }
+
+        public IExecutionStrategy CreateExecutionStrategy()
+        {
+            return dbContext.Database.CreateExecutionStrategy();
         }
 
         public Task BeginTransactionAsync()

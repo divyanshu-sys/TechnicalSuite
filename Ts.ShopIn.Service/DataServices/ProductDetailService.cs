@@ -72,41 +72,53 @@ namespace Ts.ShopIn.Service.DataServices
             }
 
             modelDto.HtmlEncodeObject();
-            var entity = mapper.Map<ProductDetail>(modelDto);
+
             var deliveryPolicies = await dropDownService.GetDeliveryPoliciesAsync();
-            if (CommonProductDetailService.GetDownloadableIdsForDeliveryPolicy(deliveryPolicies).Contains(entity.DeliveryPolicyId))
-                entity.Stock = 0;
 
-            entity.Mrp = CommonProductDetailService.RoundingToDecimal(entity.Mrp, CurrencyTypeConstant.INR);
-            entity.Price = CommonProductDetailService.RoundingToDecimal(entity.Price, CurrencyTypeConstant.INR);
-            entity.ProductDetailWorkerId = userId;
-            entity.CreatedById = userId;
-            entity.CreatedOn = DateTime.UtcNow;
-            entity.IsActive = true;
-
-            if (modelDto.ProductId.HasValue)
-                entity.ProductVariant = new()
-                {
-                    ProductId = modelDto.ProductId.Value
-                };
-
-
-            await unitOfWork.BeginTransactionAsync();
+            var strategy = unitOfWork.CreateExecutionStrategy();
             try
             {
-                unitOfWork.ProductDetailRepo.Create(entity);
-                await unitOfWork.SaveChangesAsync();
+                await strategy.ExecuteAsync(async () =>
+                {
+                    var entity = mapper.Map<ProductDetail>(modelDto);
+                    if (CommonProductDetailService.GetDownloadableIdsForDeliveryPolicy(deliveryPolicies).Contains(entity.DeliveryPolicyId))
+                        entity.Stock = 0;
 
-                entity.ProductDetailLink += "-" + entity.Id;
-                await unitOfWork.SaveChangesAsync();
+                    entity.Mrp = CommonProductDetailService.RoundingToDecimal(entity.Mrp, CurrencyTypeConstant.INR);
+                    entity.Price = CommonProductDetailService.RoundingToDecimal(entity.Price, CurrencyTypeConstant.INR);
+                    entity.ProductDetailWorkerId = userId;
+                    entity.CreatedById = userId;
+                    entity.CreatedOn = DateTime.UtcNow;
+                    entity.IsActive = true;
 
-                await unitOfWork.CommitAsync();
+                    if (modelDto.ProductId.HasValue)
+                        entity.ProductVariant = new()
+                        {
+                            ProductId = modelDto.ProductId.Value
+                        };
 
-                responseResult.Data = mapper.Map<ProductDetailDto>(entity);
+                    await unitOfWork.BeginTransactionAsync();
+                    try
+                    {
+                        unitOfWork.ProductDetailRepo.Create(entity);
+                        await unitOfWork.SaveChangesAsync();
+
+                        entity.ProductDetailLink += "-" + entity.Id;
+                        await unitOfWork.SaveChangesAsync();
+
+                        await unitOfWork.CommitAsync();
+
+                        responseResult.Data = mapper.Map<ProductDetailDto>(entity);
+                    }
+                    catch
+                    {
+                        await unitOfWork.RollbackAsync();
+                        throw;
+                    }
+                });
             }
             catch (DbUpdateException ex)
             {
-                await unitOfWork.RollbackAsync();
                 string msg = ex.GetFriendlySqlExceptionMessage();
                 logger.LogError(ex, "Create ProductDetail failed: {Message}", msg);
                 responseResult.ErrorMessage.Add(msg);
@@ -114,7 +126,6 @@ namespace Ts.ShopIn.Service.DataServices
             catch (Exception ex)
             {
                 logger.LogError(ex, "Create ProductDetail failed.");
-                await unitOfWork.RollbackAsync();
                 responseResult.ErrorMessage.Add("Create ProductDetail failed.");
             }
 
@@ -896,36 +907,47 @@ namespace Ts.ShopIn.Service.DataServices
 
         public async Task IncrementProductDetailView2ForProductDetailIdsAsync(Dictionary<int, int> data, CancellationToken cancellationToken = default)
         {
-            await unitOfWork.BeginTransactionAsync(cancellationToken);
+            var strategy = unitOfWork.CreateExecutionStrategy();
             try
             {
-                var entities = await unitOfWork.ProductDetailRepo.GetProductDetailViewWithLockByProductDetailIdsAsync(data.Select(x => x.Key), cancellationToken);
-
-                foreach (var item in data)
+                await strategy.ExecuteAsync(async () =>
                 {
-                    var datetime = DateTime.UtcNow;
-                    var entity = entities.FirstOrDefault(x => x.Id == item.Key);
-                    if (entity != null)
+                    await unitOfWork.BeginTransactionAsync(cancellationToken);
+                    try
                     {
-                        entity.TotalViews += item.Value;
-                        entity.LastViewedOn = datetime;
-                    }
-                    else
-                    {
-                        unitOfWork.ProductDetailRepo.AddProductDetailView(new()
+                        var entities = await unitOfWork.ProductDetailRepo.GetProductDetailViewWithLockByProductDetailIdsAsync(data.Select(x => x.Key), cancellationToken);
+
+                        foreach (var item in data)
                         {
-                            Id = item.Key,
-                            TotalViews = item.Value,
-                            LastViewedOn = datetime
-                        });
+                            var datetime = DateTime.UtcNow;
+                            var entity = entities.FirstOrDefault(x => x.Id == item.Key);
+                            if (entity != null)
+                            {
+                                entity.TotalViews += item.Value;
+                                entity.LastViewedOn = datetime;
+                            }
+                            else
+                            {
+                                unitOfWork.ProductDetailRepo.AddProductDetailView(new()
+                                {
+                                    Id = item.Key,
+                                    TotalViews = item.Value,
+                                    LastViewedOn = datetime
+                                });
+                            }
+                        }
+                        await unitOfWork.SaveChangesAsync(cancellationToken);
+                        await unitOfWork.CommitAsync(cancellationToken);
                     }
-                }
-                await unitOfWork.SaveChangesAsync(cancellationToken);
-                await unitOfWork.CommitAsync(cancellationToken);
+                    catch
+                    {
+                        await unitOfWork.RollbackAsync(cancellationToken);
+                        throw;
+                    }
+                });
             }
             catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync(cancellationToken);
                 logger.LogError(ex, "Exception occurred while incrementing productdetail views.");
             }
         }

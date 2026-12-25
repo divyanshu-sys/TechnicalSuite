@@ -69,10 +69,12 @@ namespace Ts.Infra.Data.Repositories
                         }
                 }
             }
-            if (orderQueriableEntity != null)
-                queriableEntity = orderQueriableEntity.AsQueryable();
+            else
+            {
+                orderQueriableEntity = queriableEntity.OrderByDescending(x => x.CreatedOn);
+            }
 
-            return queriableEntity.Skip(requestModel.Start).Take(requestModel.Length).AsNoTracking().ToListAsync();
+            return orderQueriableEntity.Skip(requestModel.Start).Take(requestModel.Length).AsNoTracking().ToListAsync();
         }
 
         public Task<int> GetRecordsFilteredAsync(ShopCategoryDataTableRequest requestModel)

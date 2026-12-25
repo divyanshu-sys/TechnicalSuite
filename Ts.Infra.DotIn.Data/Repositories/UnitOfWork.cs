@@ -1,4 +1,5 @@
-﻿using Ts.DotIn.Domain.Interfaces;
+﻿using Microsoft.EntityFrameworkCore.Storage;
+using Ts.DotIn.Domain.Interfaces;
 using Ts.Infra.DotIn.Data.Context;
 namespace Ts.Infra.DotIn.Data.Repositories
 {
@@ -21,6 +22,11 @@ namespace Ts.Infra.DotIn.Data.Repositories
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             return dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        public IExecutionStrategy CreateExecutionStrategy()
+        {
+            return dbContext.Database.CreateExecutionStrategy();
         }
 
         public Task BeginTransactionAsync(CancellationToken cancellationToken = default)

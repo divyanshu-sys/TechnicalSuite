@@ -93,10 +93,12 @@ namespace Ts.Infra.ShopIn.Data.Repositories
                         }
                 }
             }
-            if (orderQueriableEntity != null)
-                queriableEntity = orderQueriableEntity.AsQueryable();
+            else
+            {
+                orderQueriableEntity = queriableEntity.OrderByDescending(x => x.CreatedOn);
+            }
 
-            return queriableEntity.Skip(requestModel.Start).Take(requestModel.Length).Select(x => new Blog
+            return orderQueriableEntity.Skip(requestModel.Start).Take(requestModel.Length).Select(x => new Blog
             {
                 Id = x.Id,
                 Title = x.Title,

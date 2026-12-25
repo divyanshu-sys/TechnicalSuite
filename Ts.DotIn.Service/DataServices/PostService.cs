@@ -67,35 +67,47 @@ namespace Ts.DotIn.Service.DataServices
             var responseResult = new ResponseMessageDto<PostDto>();
 
             modelDto.HtmlEncodeObject();
-            var entity = mapper.Map<Post>(modelDto);
-            entity.PostWorkerId = userId;
-            entity.CreatedById = userId;
-            entity.CreatedOn = DateTime.UtcNow;
-            entity.IsActive = true;
 
-            await unitOfWork.BeginTransactionAsync();
+            var strategy = unitOfWork.CreateExecutionStrategy();
             try
             {
-                unitOfWork.PostRepo.Create(entity);
-                await unitOfWork.SaveChangesAsync();
+                await strategy.ExecuteAsync(async () =>
+                {
+                    var entity = mapper.Map<Post>(modelDto);
+                    entity.PostWorkerId = userId;
+                    entity.CreatedById = userId;
+                    entity.CreatedOn = DateTime.UtcNow;
+                    entity.IsActive = true;
 
-                entity.PostLink += "-" + entity.Id;
-                await unitOfWork.SaveChangesAsync();
+                    await unitOfWork.BeginTransactionAsync();
 
-                await unitOfWork.CommitAsync();
+                    try
+                    {
+                        unitOfWork.PostRepo.Create(entity);
+                        await unitOfWork.SaveChangesAsync();
 
-                responseResult.Data = mapper.Map<PostDto>(entity);
+                        entity.PostLink += "-" + entity.Id;
+                        await unitOfWork.SaveChangesAsync();
+
+                        await unitOfWork.CommitAsync();
+
+                        responseResult.Data = mapper.Map<PostDto>(entity);
+                    }
+                    catch
+                    {
+                        await unitOfWork.RollbackAsync();
+                        throw;
+                    }
+                });
             }
             catch (DbUpdateException ex)
             {
-                await unitOfWork.RollbackAsync();
                 string msg = ex.GetFriendlySqlExceptionMessage();
-                logger.LogError(ex, "Create Post faild: {Message}", msg);
+                logger.LogError(ex, "Create Post failed: {Message}", msg);
                 responseResult.ErrorMessage.Add(msg);
             }
             catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync();
                 logger.LogError(ex, "Create Post failed.");
                 responseResult.ErrorMessage.Add("Create Post failed.");
             }
@@ -777,38 +789,49 @@ namespace Ts.DotIn.Service.DataServices
 
         public async Task IncrementPostViewForPostIdsAsync(IEnumerable<int> postIds, CancellationToken cancellationToken = default)
         {
-            await unitOfWork.BeginTransactionAsync(cancellationToken);
+            var strategy = unitOfWork.CreateExecutionStrategy();
             try
             {
-                var groupedIds = postIds.GroupBy(id => id)
-                                        .Select(group => new { Id = group.Key, Count = group.Count() });
-                var entities = await unitOfWork.PostRepo.GetPostViewWithLockByPostIdsAsync(groupedIds.Select(x => x.Id), cancellationToken);
-
-                foreach (var group in groupedIds)
+                await strategy.ExecuteAsync(async () =>
                 {
-                    var datetime = DateTime.UtcNow;
-                    var entity = entities.FirstOrDefault(x => x.Id == group.Id);
-                    if (entity != null)
+                    await unitOfWork.BeginTransactionAsync(cancellationToken);
+                    try
                     {
-                        entity.TotalViews += group.Count;
-                        entity.LastViewedOn = datetime;
-                    }
-                    else
-                    {
-                        unitOfWork.PostRepo.AddPostView(new()
+                        var groupedIds = postIds.GroupBy(id => id)
+                                                .Select(group => new { Id = group.Key, Count = group.Count() });
+                        var entities = await unitOfWork.PostRepo.GetPostViewWithLockByPostIdsAsync(groupedIds.Select(x => x.Id), cancellationToken);
+
+                        foreach (var group in groupedIds)
                         {
-                            Id = group.Id,
-                            TotalViews = group.Count,
-                            LastViewedOn = datetime
-                        });
+                            var datetime = DateTime.UtcNow;
+                            var entity = entities.FirstOrDefault(x => x.Id == group.Id);
+                            if (entity != null)
+                            {
+                                entity.TotalViews += group.Count;
+                                entity.LastViewedOn = datetime;
+                            }
+                            else
+                            {
+                                unitOfWork.PostRepo.AddPostView(new()
+                                {
+                                    Id = group.Id,
+                                    TotalViews = group.Count,
+                                    LastViewedOn = datetime
+                                });
+                            }
+                        }
+                        await unitOfWork.SaveChangesAsync(cancellationToken);
+                        await unitOfWork.CommitAsync(cancellationToken);
                     }
-                }
-                await unitOfWork.SaveChangesAsync(cancellationToken);
-                await unitOfWork.CommitAsync(cancellationToken);
+                    catch
+                    {
+                        await unitOfWork.RollbackAsync(cancellationToken);
+                        throw;
+                    }
+                });
             }
             catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync(cancellationToken);
                 logger.LogError(ex, "Exception occurred while incrementing post views.");
             }
         }
@@ -825,36 +848,47 @@ namespace Ts.DotIn.Service.DataServices
 
         public async Task IncrementPostView2ForPostIdsAsync(Dictionary<int, int> data, CancellationToken cancellationToken = default)
         {
-            await unitOfWork.BeginTransactionAsync(cancellationToken);
+            var strategy = unitOfWork.CreateExecutionStrategy();
             try
             {
-                var entities = await unitOfWork.PostRepo.GetPostViewWithLockByPostIdsAsync(data.Select(x => x.Key), cancellationToken);
-
-                foreach (var item in data)
+                await strategy.ExecuteAsync(async () =>
                 {
-                    var datetime = DateTime.UtcNow;
-                    var entity = entities.FirstOrDefault(x => x.Id == item.Key);
-                    if (entity != null)
+                    await unitOfWork.BeginTransactionAsync(cancellationToken);
+                    try
                     {
-                        entity.TotalViews += item.Value;
-                        entity.LastViewedOn = datetime;
-                    }
-                    else
-                    {
-                        unitOfWork.PostRepo.AddPostView(new()
+                        var entities = await unitOfWork.PostRepo.GetPostViewWithLockByPostIdsAsync(data.Select(x => x.Key), cancellationToken);
+
+                        foreach (var item in data)
                         {
-                            Id = item.Key,
-                            TotalViews = item.Value,
-                            LastViewedOn = datetime
-                        });
+                            var datetime = DateTime.UtcNow;
+                            var entity = entities.FirstOrDefault(x => x.Id == item.Key);
+                            if (entity != null)
+                            {
+                                entity.TotalViews += item.Value;
+                                entity.LastViewedOn = datetime;
+                            }
+                            else
+                            {
+                                unitOfWork.PostRepo.AddPostView(new()
+                                {
+                                    Id = item.Key,
+                                    TotalViews = item.Value,
+                                    LastViewedOn = datetime
+                                });
+                            }
+                        }
+                        await unitOfWork.SaveChangesAsync(cancellationToken);
+                        await unitOfWork.CommitAsync(cancellationToken);
                     }
-                }
-                await unitOfWork.SaveChangesAsync(cancellationToken);
-                await unitOfWork.CommitAsync(cancellationToken);
+                    catch
+                    {
+                        await unitOfWork.RollbackAsync(cancellationToken);
+                        throw;
+                    }
+                });
             }
             catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync(cancellationToken);
                 logger.LogError(ex, "Exception occurred while incrementing post views.");
             }
         }

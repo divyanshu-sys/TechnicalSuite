@@ -64,35 +64,46 @@ namespace Ts.ShopIn.Service.DataServices
             var responseResult = new ResponseMessageDto<BlogDto>();
 
             modelDto.HtmlEncodeObject();
-            var entity = mapper.Map<Blog>(modelDto);
-            entity.BlogWorkerId = userId;
-            entity.CreatedById = userId;
-            entity.CreatedOn = DateTime.UtcNow;
-            entity.IsActive = true;
 
-            await unitOfWork.BeginTransactionAsync();
+            var strategy = unitOfWork.CreateExecutionStrategy();
             try
             {
-                unitOfWork.BlogRepo.Create(entity);
-                await unitOfWork.SaveChangesAsync();
+                await strategy.ExecuteAsync(async () =>
+                {
+                    var entity = mapper.Map<Blog>(modelDto);
+                    entity.BlogWorkerId = userId;
+                    entity.CreatedById = userId;
+                    entity.CreatedOn = DateTime.UtcNow;
+                    entity.IsActive = true;
 
-                entity.BlogLink += "-" + entity.Id;
-                await unitOfWork.SaveChangesAsync();
+                    await unitOfWork.BeginTransactionAsync();
+                    try
+                    {
+                        unitOfWork.BlogRepo.Create(entity);
+                        await unitOfWork.SaveChangesAsync();
 
-                await unitOfWork.CommitAsync();
+                        entity.BlogLink += "-" + entity.Id;
+                        await unitOfWork.SaveChangesAsync();
 
-                responseResult.Data = mapper.Map<BlogDto>(entity);
+                        await unitOfWork.CommitAsync();
+
+                        responseResult.Data = mapper.Map<BlogDto>(entity);
+                    }
+                    catch
+                    {
+                        await unitOfWork.RollbackAsync();
+                        throw;
+                    }
+                });
             }
             catch (DbUpdateException ex)
             {
-                await unitOfWork.RollbackAsync();
                 string msg = ex.GetFriendlySqlExceptionMessage();
                 logger.LogError(ex, "Create Blog failed: {Message}", msg);
                 responseResult.ErrorMessage.Add(msg);
             }
             catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync();
                 logger.LogError(ex, "Create Blog failed.");
                 responseResult.ErrorMessage.Add("Create Blog failed.");
             }
@@ -613,36 +624,47 @@ namespace Ts.ShopIn.Service.DataServices
 
         public async Task IncrementBlogView2ForBlogIdsAsync(Dictionary<int, int> data, CancellationToken cancellationToken = default)
         {
-            await unitOfWork.BeginTransactionAsync(cancellationToken);
+            var strategy = unitOfWork.CreateExecutionStrategy();
             try
             {
-                var entities = await unitOfWork.BlogRepo.GetBlogViewWithLockByBlogIdsAsync(data.Select(x => x.Key), cancellationToken);
-
-                foreach (var item in data)
+                await strategy.ExecuteAsync(async () =>
                 {
-                    var datetime = DateTime.UtcNow;
-                    var entity = entities.FirstOrDefault(x => x.Id == item.Key);
-                    if (entity != null)
+                    await unitOfWork.BeginTransactionAsync(cancellationToken);
+                    try
                     {
-                        entity.TotalViews += item.Value;
-                        entity.LastViewedOn = datetime;
-                    }
-                    else
-                    {
-                        unitOfWork.BlogRepo.AddBlogView(new()
+                        var entities = await unitOfWork.BlogRepo.GetBlogViewWithLockByBlogIdsAsync(data.Select(x => x.Key), cancellationToken);
+
+                        foreach (var item in data)
                         {
-                            Id = item.Key,
-                            TotalViews = item.Value,
-                            LastViewedOn = datetime
-                        });
+                            var datetime = DateTime.UtcNow;
+                            var entity = entities.FirstOrDefault(x => x.Id == item.Key);
+                            if (entity != null)
+                            {
+                                entity.TotalViews += item.Value;
+                                entity.LastViewedOn = datetime;
+                            }
+                            else
+                            {
+                                unitOfWork.BlogRepo.AddBlogView(new()
+                                {
+                                    Id = item.Key,
+                                    TotalViews = item.Value,
+                                    LastViewedOn = datetime
+                                });
+                            }
+                        }
+                        await unitOfWork.SaveChangesAsync(cancellationToken);
+                        await unitOfWork.CommitAsync(cancellationToken);
                     }
-                }
-                await unitOfWork.SaveChangesAsync(cancellationToken);
-                await unitOfWork.CommitAsync(cancellationToken);
+                    catch
+                    {
+                        await unitOfWork.RollbackAsync(cancellationToken);
+                        throw;
+                    }
+                });
             }
             catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync(cancellationToken);
                 logger.LogError(ex, "Exception occurred while incrementing blog views.");
             }
         }

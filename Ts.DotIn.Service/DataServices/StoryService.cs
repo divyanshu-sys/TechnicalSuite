@@ -58,35 +58,46 @@ namespace Ts.DotIn.Service.DataServices
             var responseResult = new ResponseMessageDto<StoryDto>();
 
             modelDto.HtmlEncodeObject();
-            var entity = mapper.Map<Story>(modelDto);
-            entity.StoryWorkerId = userId;
-            entity.CreatedById = userId;
-            entity.CreatedOn = DateTime.UtcNow;
-            entity.IsActive = true;
 
-            await unitOfWork.BeginTransactionAsync();
+            var strategy = unitOfWork.CreateExecutionStrategy();
             try
             {
-                unitOfWork.StoryRepo.Create(entity);
-                await unitOfWork.SaveChangesAsync();
+                await strategy.ExecuteAsync(async () =>
+                {
+                    var entity = mapper.Map<Story>(modelDto);
+                    entity.StoryWorkerId = userId;
+                    entity.CreatedById = userId;
+                    entity.CreatedOn = DateTime.UtcNow;
+                    entity.IsActive = true;
 
-                entity.StoryLink += "-" + entity.Id;
-                await unitOfWork.SaveChangesAsync();
+                    await unitOfWork.BeginTransactionAsync();
+                    try
+                    {
+                        unitOfWork.StoryRepo.Create(entity);
+                        await unitOfWork.SaveChangesAsync();
 
-                await unitOfWork.CommitAsync();
+                        entity.StoryLink += "-" + entity.Id;
+                        await unitOfWork.SaveChangesAsync();
 
-                responseResult.Data = mapper.Map<StoryDto>(entity);
+                        await unitOfWork.CommitAsync();
+
+                        responseResult.Data = mapper.Map<StoryDto>(entity);
+                    }
+                    catch
+                    {
+                        await unitOfWork.RollbackAsync();
+                        throw;
+                    }
+                });
             }
             catch (DbUpdateException ex)
             {
-                await unitOfWork.RollbackAsync();
                 string msg = ex.GetFriendlySqlExceptionMessage();
-                logger.LogError(ex, "Create Story failed: {Message}", msg);
+                logger.LogError(ex, "Error creating story: {Message}", msg);
                 responseResult.ErrorMessage.Add(msg);
             }
             catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync();
                 logger.LogError(ex, "Create Story failed.");
                 responseResult.ErrorMessage.Add("Create Story failed.");
             }
@@ -345,38 +356,49 @@ namespace Ts.DotIn.Service.DataServices
 
         public async Task IncrementStoryViewForStoryIdsAsync(IEnumerable<int> storyIds, CancellationToken cancellationToken = default)
         {
-            await unitOfWork.BeginTransactionAsync(cancellationToken);
+            var strategy = unitOfWork.CreateExecutionStrategy();
             try
             {
-                var groupedIds = storyIds.GroupBy(id => id)
-                                        .Select(group => new { Id = group.Key, Count = group.Count() });
-                var entities = await unitOfWork.StoryRepo.GetStoryViewWithLockByStoryIdsAsync(groupedIds.Select(x => x.Id), cancellationToken);
-
-                foreach (var group in groupedIds)
+                await strategy.ExecuteAsync(async () =>
                 {
-                    var datetime = DateTime.UtcNow;
-                    var entity = entities.FirstOrDefault(x => x.Id == group.Id);
-                    if (entity != null)
+                    await unitOfWork.BeginTransactionAsync(cancellationToken);
+                    try
                     {
-                        entity.TotalViews += group.Count;
-                        entity.LastViewedOn = datetime;
-                    }
-                    else
-                    {
-                        unitOfWork.StoryRepo.AddStoryView(new()
+                        var groupedIds = storyIds.GroupBy(id => id)
+                                                .Select(group => new { Id = group.Key, Count = group.Count() });
+                        var entities = await unitOfWork.StoryRepo.GetStoryViewWithLockByStoryIdsAsync(groupedIds.Select(x => x.Id), cancellationToken);
+
+                        foreach (var group in groupedIds)
                         {
-                            Id = group.Id,
-                            TotalViews = group.Count,
-                            LastViewedOn = datetime
-                        });
+                            var datetime = DateTime.UtcNow;
+                            var entity = entities.FirstOrDefault(x => x.Id == group.Id);
+                            if (entity != null)
+                            {
+                                entity.TotalViews += group.Count;
+                                entity.LastViewedOn = datetime;
+                            }
+                            else
+                            {
+                                unitOfWork.StoryRepo.AddStoryView(new()
+                                {
+                                    Id = group.Id,
+                                    TotalViews = group.Count,
+                                    LastViewedOn = datetime
+                                });
+                            }
+                        }
+                        await unitOfWork.SaveChangesAsync(cancellationToken);
+                        await unitOfWork.CommitAsync(cancellationToken);
                     }
-                }
-                await unitOfWork.SaveChangesAsync(cancellationToken);
-                await unitOfWork.CommitAsync(cancellationToken);
+                    catch
+                    {
+                        await unitOfWork.RollbackAsync(cancellationToken);
+                        throw;
+                    }
+                });
             }
             catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync(cancellationToken);
                 logger.LogError(ex, "Exception occurred while incrementing story views");
             }
         }
@@ -894,36 +916,47 @@ namespace Ts.DotIn.Service.DataServices
 
         public async Task IncrementStoryView2ForStoryIdsAsync(Dictionary<int, int> data, CancellationToken cancellationToken = default)
         {
-            await unitOfWork.BeginTransactionAsync(cancellationToken);
+            var strategy = unitOfWork.CreateExecutionStrategy();
             try
             {
-                var entities = await unitOfWork.StoryRepo.GetStoryViewWithLockByStoryIdsAsync(data.Select(x => x.Key), cancellationToken);
-
-                foreach (var item in data)
+                await strategy.ExecuteAsync(async () =>
                 {
-                    var datetime = DateTime.UtcNow;
-                    var entity = entities.FirstOrDefault(x => x.Id == item.Key);
-                    if (entity != null)
+                    await unitOfWork.BeginTransactionAsync(cancellationToken);
+                    try
                     {
-                        entity.TotalViews += item.Value;
-                        entity.LastViewedOn = datetime;
-                    }
-                    else
-                    {
-                        unitOfWork.StoryRepo.AddStoryView(new()
+                        var entities = await unitOfWork.StoryRepo.GetStoryViewWithLockByStoryIdsAsync(data.Select(x => x.Key), cancellationToken);
+
+                        foreach (var item in data)
                         {
-                            Id = item.Key,
-                            TotalViews = item.Value,
-                            LastViewedOn = datetime
-                        });
+                            var datetime = DateTime.UtcNow;
+                            var entity = entities.FirstOrDefault(x => x.Id == item.Key);
+                            if (entity != null)
+                            {
+                                entity.TotalViews += item.Value;
+                                entity.LastViewedOn = datetime;
+                            }
+                            else
+                            {
+                                unitOfWork.StoryRepo.AddStoryView(new()
+                                {
+                                    Id = item.Key,
+                                    TotalViews = item.Value,
+                                    LastViewedOn = datetime
+                                });
+                            }
+                        }
+                        await unitOfWork.SaveChangesAsync(cancellationToken);
+                        await unitOfWork.CommitAsync(cancellationToken);
                     }
-                }
-                await unitOfWork.SaveChangesAsync(cancellationToken);
-                await unitOfWork.CommitAsync(cancellationToken);
+                    catch
+                    {
+                        await unitOfWork.RollbackAsync(cancellationToken);
+                        throw;
+                    }
+                });
             }
             catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync(cancellationToken);
                 logger.LogError(ex, "Exception occurred while incrementing story views.");
             }
         }

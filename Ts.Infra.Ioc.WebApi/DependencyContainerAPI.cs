@@ -53,14 +53,14 @@ namespace Ts.Infra.Ioc.WebApi
                 .UseSqlServer(configuration.GetConnectionString("TsIdentityDbConnection"), options =>
                 {
                     options.CommandTimeout(60);
-                    // Need to comment because giving exception when using transaction
-                    //options.EnableRetryOnFailure(5, TimeSpan.FromSeconds(5), null);
+                    options.EnableRetryOnFailure(3, TimeSpan.FromSeconds(3), null);
+                    options.MigrationsHistoryTable("__EFMigrationsHistory", "dbo");
                     options.MigrationsAssembly(typeof(TsIdentityDbContext).Assembly.FullName);
                 })
                 .ConfigureWarnings(builder =>
                 {
                     builder.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning);
-                    builder.Ignore(CoreEventId.RowLimitingOperationWithoutOrderByWarning);
+                    //builder.Ignore(CoreEventId.RowLimitingOperationWithoutOrderByWarning);
                 })
             );
 
@@ -69,14 +69,14 @@ namespace Ts.Infra.Ioc.WebApi
                 .UseSqlServer(configuration.GetConnectionString("DotInDbConnection"), options =>
                 {
                     options.CommandTimeout(60);
-                    // Need to comment because giving exception when using transaction
-                    //options.EnableRetryOnFailure(5, TimeSpan.FromSeconds(5), null);
+                    options.EnableRetryOnFailure(3, TimeSpan.FromSeconds(3), null);
+                    options.MigrationsHistoryTable("__EFMigrationsHistory", "dbo");
                     options.MigrationsAssembly(typeof(DotInDbContext).Assembly.FullName);
                 })
                 .ConfigureWarnings(builder =>
                 {
                     builder.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning);
-                    builder.Ignore(CoreEventId.RowLimitingOperationWithoutOrderByWarning);
+                    //builder.Ignore(CoreEventId.RowLimitingOperationWithoutOrderByWarning);
                 })
             );
 
@@ -85,14 +85,14 @@ namespace Ts.Infra.Ioc.WebApi
                 .UseSqlServer(configuration.GetConnectionString("DotComDbConnection"), options =>
                 {
                     options.CommandTimeout(60);
-                    // Need to comment because giving exception when using transaction
-                    //options.EnableRetryOnFailure(5, TimeSpan.FromSeconds(5), null);
+                    options.EnableRetryOnFailure(3, TimeSpan.FromSeconds(3), null);
+                    options.MigrationsHistoryTable("__EFMigrationsHistory", "dbo");
                     options.MigrationsAssembly(typeof(DotComDbContext).Assembly.FullName);
                 })
                 .ConfigureWarnings(builder =>
                 {
                     builder.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning);
-                    builder.Ignore(CoreEventId.RowLimitingOperationWithoutOrderByWarning);
+                    //builder.Ignore(CoreEventId.RowLimitingOperationWithoutOrderByWarning);
                 })
             );
 
@@ -101,14 +101,14 @@ namespace Ts.Infra.Ioc.WebApi
                 .UseSqlServer(configuration.GetConnectionString("ShopInDbConnection"), options =>
                 {
                     options.CommandTimeout(60);
-                    // Need to comment because giving exception when using transaction
-                    //options.EnableRetryOnFailure(5, TimeSpan.FromSeconds(5), null);
+                    options.EnableRetryOnFailure(3, TimeSpan.FromSeconds(3), null);
+                    options.MigrationsHistoryTable("__EFMigrationsHistory", "dbo");
                     options.MigrationsAssembly(typeof(ShopInDbContext).Assembly.FullName);
                 })
                 .ConfigureWarnings(builder =>
                 {
                     builder.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning);
-                    builder.Ignore(CoreEventId.RowLimitingOperationWithoutOrderByWarning);
+                    //builder.Ignore(CoreEventId.RowLimitingOperationWithoutOrderByWarning);
                 })
             );
             #endregion

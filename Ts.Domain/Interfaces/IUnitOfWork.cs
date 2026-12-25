@@ -1,4 +1,6 @@
-﻿namespace Ts.Domain.Interfaces
+﻿using Microsoft.EntityFrameworkCore.Storage;
+
+namespace Ts.Domain.Interfaces
 {
     public interface IUnitOfWork : IDisposable
     {
@@ -24,6 +26,7 @@
 
         Task<int> SaveChangesAsync();
 
+        IExecutionStrategy CreateExecutionStrategy();
         Task BeginTransactionAsync();
         Task CommitAsync();
         Task RollbackAsync();
