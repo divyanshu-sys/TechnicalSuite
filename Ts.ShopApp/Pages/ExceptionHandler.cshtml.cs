@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Ts.ShopApp.Pages
 {
     [IgnoreAntiforgeryToken]
+    [AllowAnonymous]
     public class ExceptionHandlerModel : PageModel
     {
         private readonly ILogger<ExceptionHandlerModel> logger;
