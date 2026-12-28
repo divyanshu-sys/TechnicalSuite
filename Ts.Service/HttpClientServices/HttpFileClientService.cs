@@ -28,7 +28,7 @@ namespace Ts.Service.HttpClientServices
             if (addAuthHeader)
                 await ConfigureAuthHeaderAsync();
 
-            var responseMessage = await httpClient.PostAsync(url, content);
+            using var responseMessage = await httpClient.PostAsync(url, content);
             return await ReadResponseAsync(responseMessage, response);
         }
 
@@ -38,7 +38,7 @@ namespace Ts.Service.HttpClientServices
             if (addAuthHeader)
                 await ConfigureAuthHeaderAsync();
 
-            var responseMessage = await httpClient.PutAsync(url, model.ToJsonStringContent());
+            using var responseMessage = await httpClient.PutAsync(url, model.ToJsonStringContent());
             return await ReadResponseAsync(responseMessage, response);
         }
 

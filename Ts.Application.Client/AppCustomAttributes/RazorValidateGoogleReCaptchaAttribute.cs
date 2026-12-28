@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Newtonsoft.Json;
 using System.Net;
 using Ts.Application.Client.AppConstants;
+using Ts.Common.HelperExtensions;
 namespace Ts.Application.Client.AppCustomAttributes
 {
     [AttributeUsage(AttributeTargets.All)]
@@ -32,7 +33,7 @@ namespace Ts.Application.Client.AppCustomAttributes
 
             if (context.HandlerMethod.MethodInfo.Name == "OnPost")
             {
-                var httpClient = context.HttpContext.RequestServices.GetRequiredService<HttpClient>();
+                using var httpClient = context.HttpContext.RequestServices.GetRequiredService<HttpClient>();
 
                 string reCaptcha = context.HttpContext.Request.Form["ReCaptcha"];
 
@@ -49,7 +50,7 @@ namespace Ts.Application.Client.AppCustomAttributes
                                 SiteKey = _siteKey
                             }
                         };
-                        var response = await httpClient.PostAsync(GoogleCaptchaConstant.GoogleCaptchaUrl, new StringContent(JsonConvert.SerializeObject(requestData)));
+                        using var response = await httpClient.PostAsync(GoogleCaptchaConstant.GoogleCaptchaUrl, requestData.ToJsonStringContent());
 
                         if (response.StatusCode == HttpStatusCode.OK)
                         {

@@ -138,7 +138,6 @@ namespace Ts.ShopIn.Service.DataServices
                         if (siteSetting == null)
                         {
                             responseResult.ErrorMessage.Add("Site setting not found. Please contact admin.");
-                            await unitOfWork.RollbackAsync();
                         }
                         else
                         {
@@ -184,8 +183,8 @@ namespace Ts.ShopIn.Service.DataServices
                             {
                                 await unitOfWork.CartRepo.DeleteByUserIdAsync(userId);
                             }
-                            await unitOfWork.CommitAsync();
                         }
+                        await unitOfWork.CommitAsync();
                     }
                     catch
                     {
@@ -284,7 +283,6 @@ namespace Ts.ShopIn.Service.DataServices
                         if (entity == null)
                         {
                             responseResult.ErrorMessage.Add("Payment not found.");
-                            await unitOfWork.RollbackAsync();
                         }
                         else
                         {
@@ -298,23 +296,19 @@ namespace Ts.ShopIn.Service.DataServices
 
                             var isValidTransition = RazorpayPaymentStatusConstant.IsValidTransition(oldPaymentStatus?.Name, newPaymentStatus.Name);
 
-                            if (entity.Pay_Created_At == null || entity.Pay_Created_At < razorpayPayment.CreatedAt || isValidTransition)
+                            if (newPaymentStatus.Name != RazorpayPaymentStatusConstant.Failed)
                             {
-                                if (newPaymentStatus.Name == RazorpayPaymentStatusConstant.Captured)
-                                {
-                                    await unitOfWork.CartRepo.DeleteByUserIdAsync(userId);
-                                }
+                                await unitOfWork.CartRepo.DeleteByUserIdAsync(userId);
+                            }
 
+                            if (entity.Pay_Created_At == null || entity.Pay_Payment_Id != razorpayPayment.Id || isValidTransition)
+                            {
                                 SetPaymentCommon(razorpayPayment, orderStatus, entity, newPaymentStatus, currencyTypes);
                                 await unitOfWork.SaveChangesAsync();
-                                await unitOfWork.CommitAsync();
                                 sendEmail = true;
                             }
-                            else
-                            {
-                                await unitOfWork.RollbackAsync();
-                            }
                         }
+                        await unitOfWork.CommitAsync();
                         responseResult.Data = true;
                     }
                     catch
@@ -377,7 +371,6 @@ namespace Ts.ShopIn.Service.DataServices
                         if (entity == null)
                         {
                             responseResult.ErrorMessage.Add("Payment not found.");
-                            await unitOfWork.RollbackAsync();
                         }
                         else
                         {
@@ -396,31 +389,27 @@ namespace Ts.ShopIn.Service.DataServices
 
                                 var isValidTransition = RazorpayPaymentStatusConstant.IsValidTransition(oldPaymentStatus?.Name, newPaymentStatus.Name);
 
-                                if (entity.Pay_Created_At == null || entity.Pay_Created_At < razorpayPayment.CreatedAt || isValidTransition)
+                                if (entity.Pay_Created_At == null || entity.Pay_Payment_Id != razorpayPayment.Id || isValidTransition)
                                 {
                                     SetPaymentCommon(razorpayPayment, orderStatus, entity, newPaymentStatus, currencyTypes);
 
                                     await unitOfWork.SaveChangesAsync();
-                                    await unitOfWork.CommitAsync();
                                     sendEmail = true;
                                 }
-                                else
-                                {
-                                    await unitOfWork.RollbackAsync();
-                                }
-
-                                responseResult.Data = new()
-                                {
-                                    PaymentStatus = paymentStatusMessage,
-                                    OrderNumber = entity.Order.OrderNumber
-                                };
                             }
                             else
                             {
                                 responseResult.ErrorMessage.Add("No Payment Gateway Type found for the payment.");
-                                await unitOfWork.RollbackAsync();
                             }
                         }
+
+                        await unitOfWork.CommitAsync();
+
+                        responseResult.Data = new()
+                        {
+                            PaymentStatus = paymentStatusMessage,
+                            OrderNumber = entity.Order.OrderNumber
+                        };
                     }
                     catch
                     {
@@ -599,11 +588,10 @@ namespace Ts.ShopIn.Service.DataServices
                     await unitOfWork.BeginTransactionAsync();
                     try
                     {
-                        var entity = await unitOfWork.PaymentRepo.GetRazorpayPaymentWithLockByAsync(null, razorpayPayment.OrderId, null);
+                        entity = await unitOfWork.PaymentRepo.GetRazorpayPaymentWithLockByAsync(null, razorpayPayment.OrderId, null);
                         if (entity == null)
                         {
                             responseResult.ErrorMessage.Add("Payment not found.");
-                            await unitOfWork.RollbackAsync();
                         }
                         else
                         {
@@ -611,25 +599,21 @@ namespace Ts.ShopIn.Service.DataServices
 
                             var razorpayPaymentStatus = paymentStatuses.Where(x => x.PaymentGatewayTypeId == paymentGatewayType.Id);
                             var oldPaymentStatus = razorpayPaymentStatus.FirstOrDefault(x => x.Id == entity.PaymentStatusId);
-                            var newPaymentStatus = razorpayPaymentStatus.FirstOrDefault(x => x.Name.Equals(razorpayPayment.Status, StringComparison.OrdinalIgnoreCase));
+                            newPaymentStatus = razorpayPaymentStatus.FirstOrDefault(x => x.Name.Equals(razorpayPayment.Status, StringComparison.OrdinalIgnoreCase));
 
                             var orderStatus = orderStatuses.FirstOrDefault(x => x.Name == RazorpayPaymentStatusConstant.GetOrderStatusConstantBy(newPaymentStatus.Name));
 
                             var isValidTransition = RazorpayPaymentStatusConstant.IsValidTransition(oldPaymentStatus?.Name, newPaymentStatus.Name);
 
-                            if (entity.Pay_Created_At == null || entity.Pay_Created_At < razorpayPayment.CreatedAt || isValidTransition)
+                            if (entity.Pay_Created_At == null || entity.Pay_Payment_Id != razorpayPayment.Id || isValidTransition)
                             {
                                 SetPaymentCommon(razorpayPayment, orderStatus, entity, newPaymentStatus, currencyTypes);
 
                                 await unitOfWork.SaveChangesAsync();
-                                await unitOfWork.CommitAsync();
+                                sendEmail = true;
                             }
-                            else
-                            {
-                                await unitOfWork.RollbackAsync();
-                            }
-
                         }
+                        await unitOfWork.CommitAsync();
                         responseResult.Data = true;
                     }
                     catch

@@ -455,7 +455,6 @@ namespace Ts.Service.DataServices
                         if (siteSetting == null)
                         {
                             responseResult.ErrorMessage.Add("Site setting not found. Please contact administrator");
-                            await unitOfWork.RollbackAsync();
                         }
                         else
                         {
@@ -484,7 +483,6 @@ namespace Ts.Service.DataServices
 
                             if (createResult.Succeeded)
                             {
-                                await unitOfWork.CommitAsync();
                                 sendEmail = true;
                                 responseResult.Data = mapper.Map<ApplicationUserDto>(user);
                             }
@@ -492,9 +490,9 @@ namespace Ts.Service.DataServices
                             {
                                 foreach (var error in createResult.Errors)
                                     responseResult.ErrorMessage.Add(error.Description);
-                                await unitOfWork.RollbackAsync();
                             }
                         }
+                        await unitOfWork.CommitAsync();
                     }
                     catch
                     {

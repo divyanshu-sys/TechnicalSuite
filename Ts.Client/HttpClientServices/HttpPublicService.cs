@@ -45,7 +45,7 @@ namespace Ts.Client.HttpClientServices
                     return response;
                 }
 
-            var responseMessage = await httpClient.GetAsync(url).ConfigureAwait(false);
+            using var responseMessage = await httpClient.GetAsync(url).ConfigureAwait(false);
             return await ReadResponseAsync(responseMessage, response).ConfigureAwait(false);
         }
 
@@ -59,7 +59,7 @@ namespace Ts.Client.HttpClientServices
                     return response;
                 }
 
-            var responseMessage = await httpClient.PostAsync(url, model.ToJsonStringContent()).ConfigureAwait(false);
+            using var responseMessage = await httpClient.PostAsync(url, model.ToJsonStringContent()).ConfigureAwait(false);
             return await ReadResponseAsync(responseMessage, response).ConfigureAwait(false);
         }
 
@@ -86,7 +86,7 @@ namespace Ts.Client.HttpClientServices
                 }
                 else
                 {
-                    var refreshHttpResponseMessage = await httpClient.PostAsync($"{BaseUri}/{ApiUrl}/authapplicationuser/refresh-token",
+                    using var refreshHttpResponseMessage = await httpClient.PostAsync($"{BaseUri}/{ApiUrl}/authapplicationuser/refresh-token",
                         new AuthRefreshDto { EncodedRefreshToken = authTokenDto.RefreshEncodedToken }
                         .ToJsonStringContent()).ConfigureAwait(false);
                     var refreshResponseData = await refreshHttpResponseMessage.Content.ReadAsStringAsync().ConfigureAwait(false);
@@ -117,7 +117,7 @@ namespace Ts.Client.HttpClientServices
                 IpAddress = Convert.ToString(httpContextAccessor.HttpContext.Connection.RemoteIpAddress)
             };
 
-            var authHttpResponseMessage = await httpClient.PostAsync($"{BaseUri}/{ApiUrl}/authapplicationuser", modelDto.ToJsonStringContent()).ConfigureAwait(false);
+            using var authHttpResponseMessage = await httpClient.PostAsync($"{BaseUri}/{ApiUrl}/authapplicationuser", modelDto.ToJsonStringContent()).ConfigureAwait(false);
             var authResponseData = await authHttpResponseMessage.Content.ReadAsStringAsync().ConfigureAwait(false);
             if (authHttpResponseMessage.StatusCode == HttpStatusCode.OK)
             {

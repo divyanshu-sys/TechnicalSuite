@@ -20,26 +20,29 @@ namespace Ts.DotIn.Service.HostedServices
             this.serviceScopeFactory = serviceScopeFactory;
         }
 
-        protected override async Task ExecuteAsync(CancellationToken cancellationToken)
+        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             logger.LogInformation("DotIn - IncrementStoryView Hosted Service running.");
 
-            while (!cancellationToken.IsCancellationRequested)
+            while (!stoppingToken.IsCancellationRequested)
             {
                 if (!storyQueue.IsEmpty)
                 {
                     var ids = storyQueue.DequeueAll();
-                    await ProcessWorkAsync(ids, cancellationToken);
+                    await ProcessWorkAsync(ids, stoppingToken);
                     logger.LogInformation($"DotIn - Database Processing: Incremented total views.");
                 }
-                try
+                else
                 {
-                    await Task.Delay(TimeSpan.FromSeconds(11), cancellationToken);
+                    try
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(11), stoppingToken);
 
-                }
-                catch (OperationCanceledException ex)
-                {
-                    logger.LogInformation(ex, "DotIn - IncrementStoryView Hosted Service operation canceled during delay.");
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        logger.LogInformation("DotIn - IncrementStoryView Hosted Service operation canceled during delay.");
+                    }
                 }
             }
 
@@ -54,9 +57,9 @@ namespace Ts.DotIn.Service.HostedServices
             {
                 await storyService.IncrementStoryViewForStoryIdsAsync(ids, cancellationToken);
             }
-            catch (OperationCanceledException ex)
+            catch (OperationCanceledException)
             {
-                logger.LogInformation(ex, "DotIn - IncrementStoryView Hosted Service operation canceled.");
+                logger.LogInformation("DotIn - IncrementStoryView Hosted Service operation canceled.");
             }
             catch (Exception ex)
             {

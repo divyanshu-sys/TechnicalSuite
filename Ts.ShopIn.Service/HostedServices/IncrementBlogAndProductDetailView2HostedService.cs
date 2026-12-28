@@ -43,15 +43,17 @@ namespace Ts.ShopIn.Service.HostedServices
                     await ProcessProductDetailWorkAsync(snapshotProductDetail, cancellationToken);
                     logger.LogInformation($"ShopDotIn - Database Processing: Incremented product detail total views.");
                 }
-
-                try
+                else
                 {
-                    await Task.Delay(TimeSpan.FromSeconds(14), cancellationToken);
+                    try
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(14), cancellationToken);
 
-                }
-                catch (TaskCanceledException ex)
-                {
-                    logger.LogInformation(ex, "ShopDotIn - IncrementBlogAndProductDetailView Hosted Service stopping due to cancellation.");
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        logger.LogInformation("ShopDotIn - IncrementBlogAndProductDetailView Hosted Service stopping due to cancellation.");
+                    }
                 }
             }
 
@@ -66,9 +68,9 @@ namespace Ts.ShopIn.Service.HostedServices
             {
                 await blogService.IncrementBlogView2ForBlogIdsAsync(data, cancellationToken);
             }
-            catch (OperationCanceledException ex)
+            catch (OperationCanceledException)
             {
-                logger.LogInformation(ex, "ShopDotIn - Operation canceled while incrementing the blog view.");
+                logger.LogInformation("ShopDotIn - Operation canceled while incrementing the blog view.");
             }
             catch (Exception ex)
             {

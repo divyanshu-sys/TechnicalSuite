@@ -19,30 +19,33 @@ namespace Ts.DotCom.Service.HostedServices
             this.serviceScopeFactory = serviceScopeFactory;
         }
 
-        protected override async Task ExecuteAsync(CancellationToken cancellationToken)
+        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            logger.LogInformation("DotIn - IncrementPostView Hosted Service running.");
+            logger.LogInformation("DotCom - IncrementPostView Hosted Service running.");
 
-            while (!cancellationToken.IsCancellationRequested)
+            while (!stoppingToken.IsCancellationRequested)
             {
                 var snapshot = postViewCounter.SnapshotAndReset();
 
                 if (snapshot.Count > 0)
                 {
-                    await ProcessWorkAsync(snapshot, cancellationToken);
-                    logger.LogInformation($"DotIn - Database Processing: Incremented total views.");
+                    await ProcessWorkAsync(snapshot, stoppingToken);
+                    logger.LogInformation($"DotCom - Database Processing: Incremented total views.");
                 }
-                try
+                else
                 {
-                    await Task.Delay(TimeSpan.FromSeconds(12), cancellationToken);
-                }
-                catch (OperationCanceledException ex)
-                {
-                    logger.LogInformation(ex, "DotIn - IncrementPostView Hosted Service canceled during delay.");
+                    try
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(12), stoppingToken);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        logger.LogInformation("DotCom - IncrementPostView Hosted Service canceled during delay.");
+                    }
                 }
             }
 
-            logger.LogInformation("DotIn - IncrementPostView Hosted Service stopping.");
+            logger.LogInformation("DotCom - IncrementPostView Hosted Service stopping.");
         }
 
         private async Task ProcessWorkAsync(Dictionary<int, int> data, CancellationToken cancellationToken)
@@ -53,13 +56,13 @@ namespace Ts.DotCom.Service.HostedServices
             {
                 await postService.IncrementPostView2ForPostIdsAsync(data, cancellationToken);
             }
-            catch (OperationCanceledException ex)
+            catch (OperationCanceledException)
             {
-                logger.LogInformation(ex, "DotIn - IncrementPostView Hosted Service canceled.");
+                logger.LogInformation("DotCom - IncrementPostView Hosted Service canceled.");
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "DotIn - Error while incrementing the post view.");
+                logger.LogError(ex, "DotCom - Error while incrementing the post view.");
             }
         }
     }

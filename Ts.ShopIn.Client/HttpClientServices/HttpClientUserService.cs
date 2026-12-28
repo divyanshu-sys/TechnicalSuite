@@ -42,7 +42,7 @@ namespace Ts.ShopIn.Client.HttpClientServices
                     return response;
                 }
 
-            var responseMessage = await httpClient.PostAsync(url, model.ToJsonStringContent());
+            using var responseMessage = await httpClient.PostAsync(url, model.ToJsonStringContent());
             return await ReadResponseAsync(responseMessage, response);
         }
 
@@ -56,7 +56,7 @@ namespace Ts.ShopIn.Client.HttpClientServices
                     return response;
                 }
 
-            var responseMessage = await httpClient.PutAsync(url, model.ToJsonStringContent());
+            using var responseMessage = await httpClient.PutAsync(url, model.ToJsonStringContent());
             return await ReadResponseAsync(responseMessage, response);
         }
 
@@ -70,7 +70,7 @@ namespace Ts.ShopIn.Client.HttpClientServices
                     return response;
                 }
 
-            var responseMessage = await httpClient.PutAsync(url, content);
+            using var responseMessage = await httpClient.PutAsync(url, content);
             return await ReadResponseAsync(responseMessage, response);
         }
 
@@ -84,7 +84,7 @@ namespace Ts.ShopIn.Client.HttpClientServices
                     return response;
                 }
 
-            var responseMessage = await httpClient.GetAsync(url);
+            using var responseMessage = await httpClient.GetAsync(url);
             return await ReadResponseAsync(responseMessage, response);
         }
 
@@ -98,7 +98,7 @@ namespace Ts.ShopIn.Client.HttpClientServices
                     return response;
                 }
 
-            var responseMessage = await httpClient.DeleteAsync(url);
+            using var responseMessage = await httpClient.DeleteAsync(url);
             return await ReadResponseAsync(responseMessage, response);
         }
 
@@ -112,7 +112,7 @@ namespace Ts.ShopIn.Client.HttpClientServices
                     return response;
                 }
 
-            var responseMessage = await httpClient.PatchAsync(url, model.ToJsonStringContent());
+            using var responseMessage = await httpClient.PatchAsync(url, model.ToJsonStringContent());
             return await ReadResponseAsync(responseMessage, response);
         }
 
@@ -133,7 +133,7 @@ namespace Ts.ShopIn.Client.HttpClientServices
                     return false;
                 }
 
-                var httpResponseMessage = await httpClient.PostAsync($"{ApiBaseUri}/{ApiUrl}/authclientusershopin/refresh-token",
+                using var httpResponseMessage = await httpClient.PostAsync($"{ApiBaseUri}/{ApiUrl}/authclientusershopin/refresh-token",
                     new AuthRefreshDto { EncodedRefreshToken = httpContextAccessor.HttpContext.User.Claims.GetRefreshToken() }
                     .ToJsonStringContent());
                 var responseData = await httpResponseMessage.Content.ReadAsStringAsync();

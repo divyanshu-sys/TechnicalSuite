@@ -440,7 +440,6 @@ namespace Ts.ShopIn.Service.DataServices
                         if (siteSetting == null)
                         {
                             responseResult.ErrorMessage.Add("Site setting not found. Please contact administrator");
-                            await unitOfWork.RollbackAsync();
                         }
                         else
                         {
@@ -466,9 +465,9 @@ namespace Ts.ShopIn.Service.DataServices
                             {
                                 foreach (var error in createResult.Errors)
                                     responseResult.ErrorMessage.Add(error.Description);
-                                await unitOfWork.RollbackAsync();
                             }
                         }
+                        await unitOfWork.CommitAsync();
                     }
                     catch
                     {

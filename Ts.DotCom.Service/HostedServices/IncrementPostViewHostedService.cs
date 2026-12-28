@@ -20,25 +20,28 @@ namespace Ts.DotCom.Service.HostedServices
             this.serviceScopeFactory = serviceScopeFactory;
         }
 
-        protected override async Task ExecuteAsync(CancellationToken cancellationToken)
+        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             logger.LogInformation("DotCom - IncrementPostView Hosted Service running.");
 
-            while (!cancellationToken.IsCancellationRequested)
+            while (!stoppingToken.IsCancellationRequested)
             {
                 if (!postQueue.IsEmpty)
                 {
                     var ids = postQueue.DequeueAll();
-                    await ProcessWorkAsync(ids, cancellationToken);
+                    await ProcessWorkAsync(ids, stoppingToken);
                     logger.LogInformation($"DotCom - Database Processing: Incremented total views.");
                 }
-                try
+                else
                 {
-                    await Task.Delay(TimeSpan.FromSeconds(12), cancellationToken);
-                }
-                catch (OperationCanceledException ex)
-                {
-                    logger.LogInformation(ex, "DotCom - IncrementPostView Hosted Service canceled during delay.");
+                    try
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(12), stoppingToken);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        logger.LogInformation("DotCom - IncrementPostView Hosted Service canceled during delay.");
+                    }
                 }
             }
 
@@ -53,9 +56,9 @@ namespace Ts.DotCom.Service.HostedServices
             {
                 await postService.IncrementPostViewForPostIdsAsync(ids, cancellationToken);
             }
-            catch (OperationCanceledException ex)
+            catch (OperationCanceledException)
             {
-                logger.LogInformation(ex, "DotCom - IncrementPostView Hosted Service operation canceled.");
+                logger.LogInformation("DotCom - IncrementPostView Hosted Service operation canceled.");
             }
             catch (Exception ex)
             {

@@ -79,9 +79,11 @@ namespace Ts.Application.AppServices
 
             try
             {
-                var smtpClient = new SmtpClient();
-                smtpClient.Host = emailSetting.Host;
-                smtpClient.Port = emailSetting.Port;
+                var smtpClient = new SmtpClient
+                {
+                    Host = emailSetting.Host,
+                    Port = emailSetting.Port
+                };
                 if (emailSetting.IsAuth)
                     smtpClient.Credentials = new NetworkCredential()
                     {
