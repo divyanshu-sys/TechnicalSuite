@@ -8,9 +8,9 @@ namespace Ts.ShopApp.Pages.Account
     [AllowAnonymous]
     public class ConfirmChangeEmailModel : PageModel
     {
-        private readonly IClientUserClient clientUserClient;
+        private readonly IClientUserForViewClient clientUserClient;
 
-        public ConfirmChangeEmailModel(IClientUserClient clientUserClient)
+        public ConfirmChangeEmailModel(IClientUserForViewClient clientUserClient)
         {
             this.clientUserClient = clientUserClient;
         }

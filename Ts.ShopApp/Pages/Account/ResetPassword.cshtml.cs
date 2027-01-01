@@ -8,9 +8,9 @@ namespace Ts.ShopApp.Pages.Account
     [AllowAnonymous]
     public class ResetPasswordModel : PageModel
     {
-        private readonly IClientUserClient clientUserClient;
+        private readonly IClientUserForViewClient clientUserClient;
 
-        public ResetPasswordModel(IClientUserClient clientUserClient)
+        public ResetPasswordModel(IClientUserForViewClient clientUserClient)
         {
             this.clientUserClient = clientUserClient;
         }

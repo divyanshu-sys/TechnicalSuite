@@ -3,14 +3,12 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Ts.Client.HttpClientServices.ClientInterfaces;
 using Ts.Client.ViewModels.ApplicationUserVms;
-using Ts.Client.ViewModels.ClientUserVms;
 using Ts.Client.ViewModels.DataTableVms;
 using Ts.Common.Constant.AppConstants;
 using Ts.Dto;
 using Ts.Dto.ApplicationUserDtos;
 using Ts.Dto.DataTableDtos;
 using Ts.Dto.DataTableDtos.ApplicationUserDataTableDtos;
-using Ts.Dto.DataTableDtos.ClientUserDataTableDtos;
 namespace Ts.Client.HttpClientServices.ClientServices
 {
     public class ApplicationUserClient : IApplicationUserClient
@@ -112,39 +110,6 @@ namespace Ts.Client.HttpClientServices.ClientServices
                 }
             }
             var responseData = await httpClientService.PostAsync<DataTableResponseVm<ApplicationUserVm>>($"{BaseUrl}/{ApiUrl}/applicationuser/datatable", postModel, true);
-            if (responseData.Data != null)
-                responseData.Data.Draw = model.Draw;
-            return responseData;
-        }
-
-        public async Task<ResponseMessageDto<DataTableResponseVm<ClientUserVm>>> GetAllShopInUserAsync(ClientUserDataTableRequestVm model)
-        {
-            var postModel = mapper.Map<ClientUserDataTableRequestDto>(model);
-
-            if (model.Order != null && model.Order.Any())
-            {
-                foreach (var order in model.Order)
-                {
-                    var sort = new SortOrderDto<ClientUserOrderDto>
-                    {
-                        OrderBy = new()
-                    };
-
-                    if (order.Column == 1)
-                        sort.OrderBy.FirstName = true;
-                    else if (order.Column == 2)
-                        sort.OrderBy.LastName = true;
-                    else if (order.Column == 5)
-                        sort.OrderBy.CreatedOn = true;
-                    else if (order.Column == 6)
-                        sort.OrderBy.UpdatedOn = true;
-
-                    if (order.Dir == "asc")
-                        sort.IsAsc = true;
-                    postModel.OrderList.Add(sort);
-                }
-            }
-            var responseData = await httpClientService.PostAsync<DataTableResponseVm<ClientUserVm>>($"{BaseUrl}/{ApiUrl}/applicationuser/shopin-datatable", postModel, true);
             if (responseData.Data != null)
                 responseData.Data.Draw = model.Draw;
             return responseData;

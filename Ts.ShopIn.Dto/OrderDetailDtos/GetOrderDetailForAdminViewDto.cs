@@ -1,6 +1,8 @@
 ﻿using Ts.Dto.CurrencyTypeDtos;
+using Ts.Dto.DeliveryPolicyDtos;
 using Ts.Dto.OrderStatusDtos;
 using Ts.ShopIn.Dto.OrderDetailStatusHistoryDtos;
+using Ts.ShopIn.Dto.ProductDetailDtos;
 
 namespace Ts.ShopIn.Dto.OrderDetailDtos
 {
@@ -9,6 +11,8 @@ namespace Ts.ShopIn.Dto.OrderDetailDtos
         public OrderStatusDto OrderStatus { get; set; }
         public CurrencyTypeDto CurrencyType { get; set; }
         public OrderDetailStatusHistoryDto OrderDetailStatusHistory { get; set; }
+        public DeliveryPolicyDto DeliveryPolicy { get; set; }
+        public GetProductDetailForOrderViewDto ProductDetailForView { get; set; }
         public bool IsDownloadable { get; set; }
         public int IsDownloadableRemainingDays { get; set; }
     }

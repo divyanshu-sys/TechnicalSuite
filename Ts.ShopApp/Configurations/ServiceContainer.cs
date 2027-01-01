@@ -10,7 +10,7 @@ namespace Ts.ShopApp.Configurations
 
             services.AddScoped<IContactClient, ContactClient>();
             services.AddScoped<IBlogForViewClient, BlogForViewClient>();
-            services.AddScoped<IClientUserClient, ClientUserClient>();
+            services.AddScoped<IClientUserForViewClient, ClientUserForViewClient>();
             services.AddScoped<IHomeClient, HomeClient>();
             services.AddScoped<IProductDetailForViewClient, ProductDetailForViewClient>();
             services.AddScoped<IProductForViewClient, ProductForViewClient>();

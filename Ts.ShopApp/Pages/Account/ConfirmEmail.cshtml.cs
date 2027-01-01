@@ -8,9 +8,9 @@ namespace Ts.ShopApp.Pages.Account
     [AllowAnonymous]
     public class ConfirmEmailModel : PageModel
     {
-        private readonly IClientUserClient clientUserClient;
+        private readonly IClientUserForViewClient clientUserClient;
 
-        public ConfirmEmailModel(IClientUserClient clientUserClient)
+        public ConfirmEmailModel(IClientUserForViewClient clientUserClient)
         {
             this.clientUserClient = clientUserClient;
         }

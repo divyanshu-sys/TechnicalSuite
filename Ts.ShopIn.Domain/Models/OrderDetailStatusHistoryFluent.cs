@@ -12,7 +12,7 @@ namespace Ts.ShopIn.Domain.Models
             builder.Property(x => x.OrderStatuses).HasColumnType("nvarchar(max)").IsRequired(true);
 
             // Navigation references start
-            builder.HasOne(x => x.OrderDetail).WithOne(x => x.OrderDetailStatusHistories)
+            builder.HasOne(x => x.OrderDetail).WithOne(x => x.OrderDetailStatusHistory)
                 .HasForeignKey<OrderDetailStatusHistory>(x => x.Id).OnDelete(DeleteBehavior.Cascade);
             // Navigation references end
         }

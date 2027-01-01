@@ -6,10 +6,10 @@
         <div class="form-box mb-1">
             <div class="form-border">
                 <div class="form-col-100per">
-                    <b><i class="fas fa-angle-double-right"></i> Order Number:</b> @order.OrderNumber <b>| Total Qty:</b> @order.TotalItemCount <b>| Total Amt:</b> @order.CurrencyType.Symbol@order.TotalAmount <b>| Ordered On:</b> @order.OrderedOnIst
+                    <b><i class="fas fa-angle-double-right"></i> <label asp-for="@order.OrderNumber"></label>:</b> @order.OrderNumber <b>| <label asp-for="@order.TotalItemCount"></label>:</b> @order.TotalItemCount <b>| <label asp-for="@order.TotalAmount"></label>:</b> @order.CurrencyType.Symbol@order.TotalAmount <b>| <label asp-for="@order.OrderedOnIst"></label>:</b> @order.OrderedOnIst
                     @if (order.RefundedAmount > 0)
                     {
-                        <b>| Refunded Amt:</b>
+                        <b>| <label asp-for="@order.RefundedAmount"></label>:</b>
                         @order.CurrencyType.Symbol
                         @order.RefundedAmount
                     }

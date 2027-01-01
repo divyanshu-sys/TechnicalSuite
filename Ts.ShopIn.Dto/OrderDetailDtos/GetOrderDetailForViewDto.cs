@@ -10,7 +10,7 @@ namespace Ts.ShopIn.Dto.OrderDetailDtos
         public OrderStatusDto OrderStatus { get; set; }
         public CurrencyTypeDto CurrencyType { get; set; }
         public DeliveryPolicyDto DeliveryPolicy { get; set; }
-        public GetProductDetailForListViewDto ProductDetailForView { get; set; }
+        public GetProductDetailForOrderViewDto ProductDetailForView { get; set; }
         public bool IsDownloadable { get; set; }
         public int IsDownloadableRemainingDays { get; set; }
     }

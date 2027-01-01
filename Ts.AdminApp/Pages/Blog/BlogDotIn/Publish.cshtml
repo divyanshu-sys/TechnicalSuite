@@ -22,7 +22,7 @@
                     </div>
                     <div class="row g-2">
                         <div class="mb-3 col-md-12">
-                            <b>@Html.DisplayNameFor(m => m.Model.Title):</b> @Model.Model.Title
+                            <b><label asp-for="Model.Title"></label>:</b> @Model.Model.Title
                         </div>
                     </div>
                     @if (!Model.Model.IsPublished)

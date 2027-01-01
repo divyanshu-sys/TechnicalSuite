@@ -1,14 +1,14 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Ts.Client.ViewModels.ClientUserVms;
 using Ts.ShopIn.Client.HttpClientServices.ClientInterfaces;
+using Ts.ShopIn.Client.ViewModels.ClientUserVms;
 namespace Ts.ShopApp.Pages.Account
 {
     public class ProfileModel : PageModel
     {
-        private readonly IClientUserClient clientUserClient;
+        private readonly IClientUserForViewClient clientUserClient;
 
-        public ProfileModel(IClientUserClient clientUserClient)
+        public ProfileModel(IClientUserForViewClient clientUserClient)
         {
             this.clientUserClient = clientUserClient;
         }

@@ -1,5 +1,4 @@
 ﻿using Ts.Client.ViewModels.ApplicationUserVms;
-using Ts.Client.ViewModels.ClientUserVms;
 using Ts.Client.ViewModels.DataTableVms;
 using Ts.Dto;
 using Ts.Dto.ApplicationUserDtos;
@@ -14,7 +13,6 @@ namespace Ts.Client.HttpClientServices.ClientInterfaces
         Task<ResponseMessageDto<bool>> ChangePasswordAsync(ChangePasswordVm model);
         Task<ResponseMessageDto<bool>> IsEmailAvailableAsync(string email);
         Task<ResponseMessageDto<DataTableResponseVm<ApplicationUserVm>>> GetAllAsync(ApplicationUserDataTableRequestVm model);
-        Task<ResponseMessageDto<DataTableResponseVm<ClientUserVm>>> GetAllShopInUserAsync(ClientUserDataTableRequestVm model);
         Task<ResponseMessageDto<bool>> RegisterUserAsync(RegisterApplicationUserVm model);
         Task<ResponseMessageDto<UpdateApplicationUserVm>> GetForEditAsync(string userId);
         Task<ResponseMessageDto<bool>> UpdateForEditAsync(UpdateApplicationUserVm model, string userId);

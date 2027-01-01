@@ -65,7 +65,7 @@
                                 <span asp-validation-for="Model.ProductId" class="text-danger small"></span>
                             </div>
                             <div class="mb-3 col-md-12">
-                                <b>@Html.DisplayNameFor(m => m.Model.ProductDetailLink):</b> @Model.Model.ProductDetailLink
+                                <b><label asp-for="Model.ProductDetailLink"></label>:</b> @Model.Model.ProductDetailLink
                                 <input type="hidden" asp-for="Model.ProductDetailLink" />
                             </div>
                             <div class="mb-3 col-md-12">

@@ -20,6 +20,6 @@
         public DateTime? CreatedOn { get; set; }
         public DateTime? UpdatedOn { get; set; }
 
-        public virtual OrderDetailStatusHistory OrderDetailStatusHistories { get; set; }
+        public virtual OrderDetailStatusHistory OrderDetailStatusHistory { get; set; }
     }
 }

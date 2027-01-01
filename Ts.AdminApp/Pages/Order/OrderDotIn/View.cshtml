@@ -1,7 +1,7 @@
 ﻿@page "/order/orderdotin/{id:min(1)}"
 @model Ts.AdminApp.Pages.Order.OrderDotIn.ViewModel
 @{
-    ViewBag.Title = "Order Details";
+    ViewBag.Title = "Order";
 }
 
 <div class="container col-lg-12">
@@ -14,13 +14,175 @@
     <div class="row">
         <div class="col-lg-12">
             <div class="card">
-                <div class="card-header"><i class="fa fa-user"></i> @ViewBag.Title</div>
+                <div class="card-header"><i class="fas fa-shopping-basket"></i> @ViewBag.Title</div>
                 <div class="card-body">
                     <div class="row g-2">
-                        <div class="mb-3 col-md-6">
-                            <b>Order Number:</b> 12345
+                        <div class="mb-3 col-md-4">
+                            <b><label asp-for="Model.OrderNumber"></label>:</b> @Model.Model.OrderNumber
+                        </div>
+                        <div class="mb-3 col-md-4">
+                            <b><label asp-for="Model.ClientName"></label>:</b> @Model.Model.ClientName
+                        </div>
+                        <div class="mb-3 col-md-4">
+                            <b><label asp-for="Model.PaymentModeId"></label>:</b> @Model.Model.PaymentMode.Name
                         </div>
                     </div>
+                    <div class="row g-2">
+                        <div class="mb-3 col-md-4">
+                            <b><label asp-for="Model.TotalItemCount"></label>:</b> @Model.Model.TotalItemCount
+                        </div>
+                        <div class="mb-3 col-md-4">
+                            <b><label asp-for="Model.TotalAmount"></label>:</b> @Model.Model.CurrencyType.Symbol@Model.Model.TotalAmount
+                        </div>
+                        <div class="mb-3 col-md-4">
+                            <b><label asp-for="Model.OrderedOnIst"></label>:</b> @Model.Model.OrderedOnIst
+                        </div>
+                    </div>
+                    @if (Model.Model.RefundedAmount > 0)
+                    {
+                        <div class="row g-2">
+                            <div class="mb-3 col-md-4">
+                                <b><label asp-for="Model.RefundedAmount"></label>:</b> @Model.Model.CurrencyType.Symbol@Model.Model.RefundedAmount
+                            </div>
+                        </div>
+                    }
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card">
+                <div class="card-header"><i class="fa fa-user"></i> Client</div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="mb-3 col-md-4">
+                            <b><label asp-for="Model.OrderedBy.FirstName"></label>:</b> @Model.Model.OrderedBy.FirstName
+                        </div>
+                        <div class="mb-3 col-md-4">
+                            <b><label asp-for="Model.OrderedBy.LastName"></label>:</b> @Model.Model.OrderedBy.LastName
+                        </div>
+                        <div class="mb-3 col-md-4">
+                            <b><label asp-for="Model.OrderedBy.UserName"></label>:</b> @Model.Model.OrderedBy.UserName
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card">
+                <div class="card-header"><i class="fa fa-money-bill"></i> Payment</div>
+                <div class="card-body">
+                    @if (Model.Model.Payment != null)
+                    {
+                        <div class="row g-2">
+                            <div class="mb-3 col-md-4">
+                                <b><label asp-for="Model.Payment.Pay_Amount"></label>:</b> @if(Model.Model.Payment.Pay_Amount!=null)
+                                {
+                                    @Model.Model.Payment.CurrencyType.Symbol
+                                    @Model.Model.Payment.Pay_Amount
+                                }
+                            </div>
+                            <div class="mb-3 col-md-4">
+                                <b><label asp-for="Model.Payment.Pay_Method"></label>:</b> @Model.Model.Payment.Pay_Method
+                            </div>
+                            <div class="mb-3 col-md-4">
+                                <b><label asp-for="Model.Payment.Pay_Payment_Id"></label>:</b> @Model.Model.Payment.Pay_Payment_Id
+                            </div>
+                        </div>
+                        <div class="row g-2">
+                            <div class="mb-3 col-md-4">
+                                <b><label asp-for="Model.Payment.Pay_Order_Id"></label>:</b> @Model.Model.Payment.Pay_Order_Id
+                            </div>
+                            <div class="mb-3 col-md-4">
+                                <b><label asp-for="Model.Payment.Pay_Amount_Refunded"></label>:</b> @if(Model.Model.Payment.Pay_Amount_Refunded!=null)
+                                {
+                                    @Model.Model.Payment.CurrencyType.Symbol
+                                    @Model.Model.Payment.Pay_Amount_Refunded
+                                }
+                            </div>
+                            <div class="mb-3 col-md-4">
+                                <b><label asp-for="Model.Payment.Pay_Refund_Status"></label>:</b> @Model.Model.Payment.Pay_Refund_Status
+                            </div>
+                        </div>
+                        <div class="row g-2">
+                            <div class="mb-3 col-md-4">
+                                <b><label asp-for="Model.Payment.Pay_Created_AtIst"></label>:</b> @Model.Model.Payment.Pay_Created_AtIst
+                            </div>
+                            <div class="mb-3 col-md-4">
+                                <b><label asp-for="Model.Payment.PaymentGatewayTypeId"></label>:</b> @Model.Model.Payment.PaymentGatewayType.Name
+                            </div>
+                            <div class="mb-3 col-md-4">
+                                <b><label asp-for="Model.Payment.PaymentStatusId"></label>:</b> @Model.Model.Payment.PaymentStatus?.Name
+                            </div>
+                        </div>
+                        <div class="row g-2">
+                            <div class="mb-3 col-md-12">
+                                <b><label asp-for="Model.Payment.PaymentStatusHistory"></label>:</b> @Model.Model.Payment.PaymentStatusHistory?.PaymentStatuses
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="row g-2">
+                            <div class="mb-3 col-md-12">
+                                <b class="text-center">No Payment</b>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card">
+                <div class="card-header"><i class="fa fa-luggage-cart"></i> Order Details</div>
+                <div class="card-body">
+                    @foreach (var item in Model.Model.OrderDetailsForView)
+                    {
+                        <div class="row g-2">
+                            <div class="mb-3 col-md-12">
+                                <b><label asp-for="@item.Title"></label>:</b> @item.Title
+                            </div>
+                        </div>
+                        <div class="row g-2">
+                            <div class="mb-3 col-md-4">
+                                <b><label asp-for="@item.OrderStatusId"></label>:</b> @item.OrderStatus?.Name
+                            </div>
+                            <div class="mb-3 col-md-4">
+                                <b><label asp-for="@item.ItemCount"></label>:</b> @item.ItemCount
+                            </div>
+
+                            <div class="mb-3 col-md-4">
+                                <b><label asp-for="@item.ItemPrice"></label>:</b> @item.CurrencyType.Symbol@item.ItemPrice
+                            </div>
+                        </div>
+                        <div class="row g-2">
+                            <div class="mb-3 col-md-4">
+                                <b><label asp-for="@item.TotalPrice"></label>:</b> @item.CurrencyType.Symbol@item.TotalPrice
+                            </div>
+                            <div class="mb-3 col-md-4">
+                                <b><label asp-for="@item.DeliveryPolicyId"></label>:</b> @item.DeliveryPolicy.Name
+                            </div>
+                            <div class="mb-3 col-md-4">
+                                <b><label asp-for="@item.IsDownloadable"></label>:</b> @item.IsDownloadable
+                            </div>
+                        </div>
+                        <div class="row g-2">
+                            <div class="mb-3 col-md-4">
+                                <b><label asp-for="@item.IsDownloadableRemainingDays"></label>:</b> @item.IsDownloadableRemainingDays
+                            </div>
+                        </div>
+                        <div class="row g-2">
+                            <div class="mb-3 col-md-12">
+                                <b><label asp-for="@item.OrderDetailStatusHistory"></label>:</b> @item.OrderDetailStatusHistory?.OrderStatuses
+                            </div>
+                        </div>
+                    }
                 </div>
             </div>
         </div>

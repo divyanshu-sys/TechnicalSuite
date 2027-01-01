@@ -65,9 +65,9 @@ namespace Ts.ShopIn.Service.DataServices
             return productDetail;
         }
 
-        public static GetProductDetailForListViewDto SetProductDetailForListOrderViewDto(IConfiguration config, ProductDetail entity, IEnumerable<ShopCategoryDto> shopCategories)
+        public static GetProductDetailForOrderViewDto SetProductDetailForOrderViewDto(IConfiguration config, ProductDetail entity, IEnumerable<ShopCategoryDto> shopCategories)
         {
-            var productDetail = new GetProductDetailForListViewDto
+            var productDetail = new GetProductDetailForOrderViewDto
             {
                 Id = entity.Id,
                 Title = entity.Title,

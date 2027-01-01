@@ -8,9 +8,9 @@ namespace Ts.ShopApp.Pages.Account
     [AllowAnonymous]
     public class ForgotPasswordModel : PageModel
     {
-        private readonly IClientUserClient clientUserClient;
+        private readonly IClientUserForViewClient clientUserClient;
 
-        public ForgotPasswordModel(IClientUserClient clientUserClient)
+        public ForgotPasswordModel(IClientUserForViewClient clientUserClient)
         {
             this.clientUserClient = clientUserClient;
         }

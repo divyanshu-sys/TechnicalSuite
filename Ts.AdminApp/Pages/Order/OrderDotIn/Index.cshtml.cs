@@ -7,7 +7,7 @@ using Ts.ShopIn.Client.ViewModels.DataTableVms;
 namespace Ts.AdminApp.Pages.Order.OrderDotIn
 {
     [Authorize(Roles = $"{RoleConstant.Administrator}, {RoleConstant.EmployeeShopIn}")]
-    [Authorize(Policy = ProductPolicy.CanView)]
+    [Authorize(Policy = OrderPolicy.CanView)]
     [IgnoreAntiforgeryToken]
     public class IndexModel : PageModel
     {

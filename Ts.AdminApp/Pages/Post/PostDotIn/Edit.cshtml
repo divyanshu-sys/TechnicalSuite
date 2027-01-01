@@ -41,7 +41,7 @@
                                 <span asp-validation-for="Model.SubCategoryId" class="text-danger small"></span>
                             </div>
                             <div class="mb-3 col-md-12">
-                                <b>@Html.DisplayNameFor(m => m.Model.PostLink):</b> @Model.Model.PostLink
+                                <b><label asp-for="Model.PostLink"></label>:</b> @Model.Model.PostLink
                                 <input type="hidden" asp-for="Model.PostLink" />
                             </div>
                             <div class="mb-3 col-md-12">

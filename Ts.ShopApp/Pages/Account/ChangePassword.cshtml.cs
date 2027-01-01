@@ -7,9 +7,9 @@ namespace Ts.ShopApp.Pages.Account
 {
     public class ChangePasswordModel : PageModel
     {
-        private readonly IClientUserClient clientUserClient;
+        private readonly IClientUserForViewClient clientUserClient;
 
-        public ChangePasswordModel(IClientUserClient clientUserClient)
+        public ChangePasswordModel(IClientUserForViewClient clientUserClient)
         {
             this.clientUserClient = clientUserClient;
         }

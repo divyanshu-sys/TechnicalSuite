@@ -29,6 +29,7 @@ namespace Ts.AdminApp.Configurations
             services.AddScoped<ShopInClientInterfaces.IProductClient, ShopInClientServices.ProductClient>();
             services.AddScoped<ShopInClientInterfaces.IProductDetailClient, ShopInClientServices.ProductDetailClient>();
             services.AddScoped<ShopInClientInterfaces.IOrderClient, ShopInClientServices.OrderClient>();
+            services.AddScoped<ShopInClientInterfaces.IClientUserClient, ShopInClientServices.ClientUserClient>();
         }
     }
 }

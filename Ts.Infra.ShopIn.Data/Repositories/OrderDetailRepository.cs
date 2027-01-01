@@ -20,6 +20,7 @@ namespace Ts.Infra.ShopIn.Data.Repositories
             return dbContext.OrderDetails.Where(x => x.Id == id && x.Order.UserId == userId && orderStatusIds.Contains(x.OrderStatusId))
                 .Include(x => x.ProductDetail).ThenInclude(x => x.ProductDetailDocument)
                 .AsNoTracking()
+                .AsSplitQuery()
                 .SingleOrDefaultAsync();
         }
 

@@ -73,7 +73,7 @@ namespace Ts.WebApi.Controllers.V1
         }
 
         [Authorize(AuthenticationSchemes = AuthSchemeConstant.PublicScheme)]
-        [HttpGet("document/{orderDetailId}")]
+        [HttpGet("document/{orderDetailId:min(1)}")]
         [ProducesResponseType(typeof(DownloadDocumentDto), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(List<string>), StatusCodes.Status422UnprocessableEntity)]
         public async Task<IActionResult> GetProductDocumentDetail(int orderDetailId)
@@ -99,7 +99,7 @@ namespace Ts.WebApi.Controllers.V1
             if (responseResult.Data)
                 return Ok();
             logger.LogWarning("Failed to process Razorpay webhook: {ErrorMessage}", responseResult.ErrorMessage);
-            logger.LogWarning("Received Razorpay webhook payload: {Payload}", requestBody);
+            logger.LogInformation("Received Razorpay webhook payload: {Payload}", requestBody);
             return BadRequest(responseResult.ErrorMessage);
         }
 
@@ -133,6 +133,20 @@ namespace Ts.WebApi.Controllers.V1
         public async Task<IActionResult> DataTable(OrderDataTableRequestDto modelDto)
         {
             return Ok(await orderService.GetAllAsync(modelDto));
+        }
+
+        [Authorize(AuthenticationSchemes = AuthSchemeConstant.AdminScheme)]
+        [Authorize(Roles = $"{RoleConstant.Administrator}, {RoleConstant.EmployeeShopIn}")]
+        [Authorize(Policy = OrderPolicy.CanView)]
+        [HttpGet("{id:min(1)}/admin-view")]
+        [ProducesResponseType(typeof(GetOrderForAdminViewDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(List<string>), StatusCodes.Status422UnprocessableEntity)]
+        public async Task<IActionResult> GetForAdminView(int id)
+        {
+            var responseResult = await orderService.GetForAdminViewAsync(id);
+            if (responseResult.Data != null)
+                return Ok(responseResult.Data);
+            return UnprocessableEntity(responseResult.ErrorMessage);
         }
     }
 }

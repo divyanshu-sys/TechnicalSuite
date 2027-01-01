@@ -12,9 +12,9 @@ namespace Ts.ShopApp.Pages.Account
         GoogleCaptchaConstant.GoogleCaptchaRegister)]
     public class RegisterModel : PageModel
     {
-        private readonly IClientUserClient clientUserClient;
+        private readonly IClientUserForViewClient clientUserClient;
 
-        public RegisterModel(IClientUserClient clientUserClient)
+        public RegisterModel(IClientUserForViewClient clientUserClient)
         {
             this.clientUserClient = clientUserClient;
         }

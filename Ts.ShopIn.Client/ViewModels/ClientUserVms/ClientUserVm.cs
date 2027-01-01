@@ -1,5 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
-namespace Ts.Client.ViewModels.ClientUserVms
+using Ts.Client.ViewModels;
+
+namespace Ts.ShopIn.Client.ViewModels.ClientUserVms
 {
     public class ClientUserVm : BaseVm
     {
@@ -17,6 +19,5 @@ namespace Ts.Client.ViewModels.ClientUserVms
         public bool EmailConfirmed { get; set; }
         public string UserName { get; set; }
         public string ProfileImageName { get; set; }
-        public string PhoneNumber { get; set; }
     }
 }

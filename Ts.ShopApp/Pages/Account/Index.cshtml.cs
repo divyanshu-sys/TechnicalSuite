@@ -17,10 +17,10 @@ namespace Ts.ShopApp.Pages.Account
         GoogleCaptchaConstant.GoogleCaptchaLogin)]
     public class IndexModel : PageModel
     {
-        private readonly IClientUserClient clientUserClient;
+        private readonly IClientUserForViewClient clientUserClient;
         private readonly IBrowserDetector browserDetector;
 
-        public IndexModel(IClientUserClient clientUserClient, IBrowserDetector browserDetector)
+        public IndexModel(IClientUserForViewClient clientUserClient, IBrowserDetector browserDetector)
         {
             this.clientUserClient = clientUserClient;
             this.browserDetector = browserDetector;

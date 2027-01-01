@@ -6,9 +6,9 @@ namespace Ts.ShopApp.Pages.Account
 {
     public class ChangeEmailModel : PageModel
     {
-        private readonly IClientUserClient clientUserClient;
+        private readonly IClientUserForViewClient clientUserClient;
 
-        public ChangeEmailModel(IClientUserClient clientUserClient)
+        public ChangeEmailModel(IClientUserForViewClient clientUserClient)
         {
             this.clientUserClient = clientUserClient;
         }

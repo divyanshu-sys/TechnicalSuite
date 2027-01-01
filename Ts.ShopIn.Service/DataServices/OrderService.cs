@@ -168,7 +168,7 @@ namespace Ts.ShopIn.Service.DataServices
                                     ReturnPolicyId = x.ProductDetail.ReturnPolicyId,
                                     CreatedOn = currentUtcNow,
                                     UpdatedOn = orderStatusDto.Name == OrderStatusConstant.OrderCompleted ? currentUtcNow : null,
-                                    OrderDetailStatusHistories = new()
+                                    OrderDetailStatusHistory = new()
                                     {
                                         OrderStatuses = JsonConvert.SerializeObject(orderStatusHelperModels)
                                     }
@@ -301,7 +301,7 @@ namespace Ts.ShopIn.Service.DataServices
                                 await unitOfWork.CartRepo.DeleteByUserIdAsync(userId);
                             }
 
-                            if (entity.Pay_Created_At == null || entity.Pay_Payment_Id != razorpayPayment.Id || isValidTransition)
+                            if (IsPaymentTransitionCorrect(razorpayPayment, entity, isValidTransition))
                             {
                                 SetPaymentCommon(razorpayPayment, orderStatus, entity, newPaymentStatus, currencyTypes);
                                 await unitOfWork.SaveChangesAsync();
@@ -389,7 +389,7 @@ namespace Ts.ShopIn.Service.DataServices
 
                                 var isValidTransition = RazorpayPaymentStatusConstant.IsValidTransition(oldPaymentStatus?.Name, newPaymentStatus.Name);
 
-                                if (entity.Pay_Created_At == null || entity.Pay_Payment_Id != razorpayPayment.Id || isValidTransition)
+                                if (IsPaymentTransitionCorrect(razorpayPayment, entity, isValidTransition))
                                 {
                                     SetPaymentCommon(razorpayPayment, orderStatus, entity, newPaymentStatus, currencyTypes);
 
@@ -462,7 +462,7 @@ namespace Ts.ShopIn.Service.DataServices
                     var orderStatus = orderstatuses.FirstOrDefault(x => x.Id == orderDetail.OrderStatusId);
                     orderDetailForViewDto.OrderStatus = orderStatus;
 
-                    var currencyTypeOrderDetail = currencyTypes.FirstOrDefault(x => x.Id == order.CurrencyTypeId);
+                    var currencyTypeOrderDetail = currencyTypes.FirstOrDefault(x => x.Id == orderDetail.CurrencyTypeId);
                     orderDetailForViewDto.CurrencyType = currencyTypeOrderDetail;
 
                     orderDetailForViewDto.ItemPrice = CommonProductDetailService.RoundingToDecimal(orderDetail.ItemPrice, currencyTypeOrderDetail.Letter);
@@ -488,7 +488,7 @@ namespace Ts.ShopIn.Service.DataServices
                     }
 
                     if (orderDetail.ProductDetail != null)
-                        orderDetailForViewDto.ProductDetailForView = CommonProductDetailService.SetProductDetailForListOrderViewDto(configuration, orderDetail.ProductDetail, shopCategories);
+                        orderDetailForViewDto.ProductDetailForView = CommonProductDetailService.SetProductDetailForOrderViewDto(configuration, orderDetail.ProductDetail, shopCategories);
                     orderForViewDto.OrderDetailsForView.Add(orderDetailForViewDto);
                 }
 
@@ -605,7 +605,7 @@ namespace Ts.ShopIn.Service.DataServices
 
                             var isValidTransition = RazorpayPaymentStatusConstant.IsValidTransition(oldPaymentStatus?.Name, newPaymentStatus.Name);
 
-                            if (entity.Pay_Created_At == null || entity.Pay_Payment_Id != razorpayPayment.Id || isValidTransition)
+                            if (IsPaymentTransitionCorrect(razorpayPayment, entity, isValidTransition))
                             {
                                 SetPaymentCommon(razorpayPayment, orderStatus, entity, newPaymentStatus, currencyTypes);
 
@@ -633,6 +633,11 @@ namespace Ts.ShopIn.Service.DataServices
             }
 
             return responseResult;
+        }
+
+        private static bool IsPaymentTransitionCorrect(RazorpayPaymentHelperModel razorpayPayment, Payment entity, bool isValidTransition)
+        {
+            return entity.Pay_Created_At == null || entity.Pay_Payment_Id != razorpayPayment.Id || isValidTransition;
         }
 
         private static void SetPaymentCommon(RazorpayPaymentHelperModel razorpayPayment, OrderStatusDto orderStatus, Payment entity, PaymentStatusDto newPaymentStatus, IEnumerable<CurrencyTypeDto> currencyTypes)
@@ -676,23 +681,23 @@ namespace Ts.ShopIn.Service.DataServices
                     x.OrderStatusId = orderStatus.Id;
                     x.UpdatedOn = currentUtcNow;
 
-                    var orderStatusHelperModel = JsonConvert.DeserializeObject<List<OrderDetailStatusHelperModel>>(x.OrderDetailStatusHistories?.OrderStatuses ?? "[]");
+                    var orderStatusHelperModel = JsonConvert.DeserializeObject<List<OrderDetailStatusHelperModel>>(x.OrderDetailStatusHistory?.OrderStatuses ?? "[]");
                     orderStatusHelperModel.Add(new()
                     {
                         OrderStatusId = orderStatus.Id,
                         AddedOn = currentUtcNow
                     });
 
-                    if (x.OrderDetailStatusHistories == null)
+                    if (x.OrderDetailStatusHistory == null)
                     {
-                        x.OrderDetailStatusHistories = new()
+                        x.OrderDetailStatusHistory = new()
                         {
                             OrderStatuses = JsonConvert.SerializeObject(orderStatusHelperModel)
                         };
                     }
                     else
                     {
-                        x.OrderDetailStatusHistories.OrderStatuses = JsonConvert.SerializeObject(orderStatusHelperModel);
+                        x.OrderDetailStatusHistory.OrderStatuses = JsonConvert.SerializeObject(orderStatusHelperModel);
                     }
                 }
             });
@@ -769,9 +774,101 @@ namespace Ts.ShopIn.Service.DataServices
             return responseResult;
         }
 
-        public Task<GetOrderForAdminViewDto> GetAsync(int id)
+        public async Task<ResponseMessageDto<GetOrderForAdminViewDto>> GetForAdminViewAsync(int id)
         {
-            throw new NotImplementedException();
+            var responseResult = new ResponseMessageDto<GetOrderForAdminViewDto>();
+
+            var currencyTypes = await dropDownService.GetCurrencyTypesAsync();
+            var orderstatuses = await dropDownService.GetOrderStatusesAsync();
+            var deliveryPolicies = await dropDownService.GetDeliveryPoliciesAsync();
+            var shopCategories = await shopCategoryService.GetAllAsync();
+            var paymentModes = await dropDownService.GetPaymentModesAsync();
+
+            var entity = await unitOfWork.OrderRepo.GetForAdminViewAsync(id);
+
+            var orderForAdminViewDto = mapper.Map<GetOrderForAdminViewDto>(entity);
+
+            var currencyType = currencyTypes.FirstOrDefault(x => x.Id == entity.CurrencyTypeId);
+            orderForAdminViewDto.CurrencyType = currencyType;
+
+            var paymentMode = paymentModes.FirstOrDefault(x => x.Id == entity.PaymentModeId);
+            orderForAdminViewDto.PaymentMode = paymentMode;
+
+            orderForAdminViewDto.TotalAmount = CommonProductDetailService.RoundingToDecimal(entity.TotalAmount, currencyType.Letter);
+
+            if (orderForAdminViewDto.Payment != null)
+            {
+                if (orderForAdminViewDto.Payment.Pay_CurrencyTypeId.HasValue)
+                {
+                    var payCurrencyType = currencyTypes.FirstOrDefault(x => x.Id == orderForAdminViewDto.Payment.Pay_CurrencyTypeId);
+                    orderForAdminViewDto.Payment.CurrencyType = payCurrencyType;
+                    if (orderForAdminViewDto.Payment.Pay_Amount.HasValue)
+                    {
+                        orderForAdminViewDto.Payment.Pay_Amount = CommonProductDetailService.RoundingToDecimal(orderForAdminViewDto.Payment.Pay_Amount.Value, payCurrencyType.Letter);
+                    }
+
+                    if (orderForAdminViewDto.Payment.Pay_Amount_Refunded.HasValue)
+                    {
+                        orderForAdminViewDto.Payment.Pay_Amount_Refunded = CommonProductDetailService.RoundingToDecimal(orderForAdminViewDto.Payment.Pay_Amount_Refunded.Value, payCurrencyType.Letter);
+                    }
+                }
+
+                var paymentGatewayTypes = await dropDownService.GetPaymentGatewayTypesAsync();
+                var paymentStatuses = await dropDownService.GetPaymentStatusesAsync();
+
+                var paymentGatewayType = paymentGatewayTypes.FirstOrDefault(x => x.Id == entity.Payment.PaymentGatewayTypeId);
+                orderForAdminViewDto.Payment.PaymentGatewayType = paymentGatewayType;
+
+                var paymentStatus = paymentStatuses.FirstOrDefault(x => x.Id == entity.Payment.PaymentStatusId);
+                orderForAdminViewDto.Payment.PaymentStatus = paymentStatus;
+            }
+
+            orderForAdminViewDto.OrderDetailsForView = [];
+            foreach (var orderDetail in entity.OrderDetails)
+            {
+                var orderDetailForAdminViewDto = mapper.Map<GetOrderDetailForAdminViewDto>(orderDetail);
+
+                var orderStatus = orderstatuses.FirstOrDefault(x => x.Id == orderDetail.OrderStatusId);
+                orderDetailForAdminViewDto.OrderStatus = orderStatus;
+
+                var currencyTypeOrderDetail = currencyTypes.FirstOrDefault(x => x.Id == orderDetail.CurrencyTypeId);
+                orderDetailForAdminViewDto.CurrencyType = currencyTypeOrderDetail;
+
+                orderDetailForAdminViewDto.ItemPrice = CommonProductDetailService.RoundingToDecimal(orderDetail.ItemPrice, currencyTypeOrderDetail.Letter);
+                orderDetailForAdminViewDto.TotalPrice = CommonProductDetailService.RoundingToDecimal(orderDetail.TotalPrice, currencyTypeOrderDetail.Letter);
+
+                var deliveryPolicy = deliveryPolicies.FirstOrDefault(x => x.Id == orderDetail.DeliveryPolicyId);
+                orderDetailForAdminViewDto.DeliveryPolicy = deliveryPolicy;
+
+                var downloadableIds = CommonProductDetailService.GetDownloadableIdsForDeliveryPolicy(deliveryPolicies);
+                if ((orderStatus.Name == OrderStatusConstant.OrderCompleted || orderStatus.Name == OrderStatusConstant.OrderPaymentRefundFailed) && downloadableIds.Contains(orderDetail.DeliveryPolicyId))
+                {
+                    orderDetailForAdminViewDto.IsDownloadable = true;
+                    var days = (DateTime.UtcNow - orderDetail.UpdatedOn).Value.Days;
+                    if (days < deliveryPolicy.DeliveryInDays)
+                    {
+                        orderDetailForAdminViewDto.IsDownloadableRemainingDays = deliveryPolicy.DeliveryInDays - days;
+                    }
+                }
+
+                if (orderStatus.Name == OrderStatusConstant.OrderPaymentRefunded)
+                {
+                    orderForAdminViewDto.RefundedAmount += orderDetail.TotalPrice;
+                }
+
+                if (orderDetail.ProductDetail != null)
+                    orderDetailForAdminViewDto.ProductDetailForView = CommonProductDetailService.SetProductDetailForOrderViewDto(configuration, orderDetail.ProductDetail, shopCategories);
+                orderForAdminViewDto.OrderDetailsForView.Add(orderDetailForAdminViewDto);
+            }
+
+            if (orderForAdminViewDto.RefundedAmount > 0)
+            {
+                orderForAdminViewDto.RefundedAmount = CommonProductDetailService.RoundingToDecimal(orderForAdminViewDto.RefundedAmount, currencyType.Letter);
+            }
+
+            responseResult.Data = orderForAdminViewDto;
+
+            return responseResult;
         }
     }
 }

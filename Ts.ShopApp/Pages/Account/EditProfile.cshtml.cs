@@ -6,9 +6,9 @@ namespace Ts.ShopApp.Pages.Account
 {
     public class EditProfileModel : PageModel
     {
-        private readonly IClientUserClient clientUserClient;
+        private readonly IClientUserForViewClient clientUserClient;
 
-        public EditProfileModel(IClientUserClient clientUserClient)
+        public EditProfileModel(IClientUserForViewClient clientUserClient)
         {
             this.clientUserClient = clientUserClient;
         }

@@ -20,7 +20,7 @@
                         <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3"></div>
                         <div class="row g-2">
                             <div class="mb-3 col-md-12">
-                                <b>@Html.DisplayNameFor(m => m.Model.Title):</b> @Model.Model.Title
+                                <b><label asp-for="Model.Title"></label>:</b> @Model.Model.Title
                                 <input type="hidden" asp-for="Model.Title" />
                             </div>
                             <div class="mb-3 col-md-6">

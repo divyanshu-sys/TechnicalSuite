@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Ts.Client.HttpClientServices.ClientInterfaces;
 using Ts.Client.ViewModels.DataTableVms;
+using Ts.ShopIn.Client.HttpClientServices.ClientInterfaces;
 namespace Ts.AdminApp.Pages.User
 {
     [Authorize(Roles = RoleConstant.Administrator)]
@@ -10,11 +10,11 @@ namespace Ts.AdminApp.Pages.User
     [IgnoreAntiforgeryToken]
     public class ShopInModel : PageModel
     {
-        private readonly IApplicationUserClient applicationUserClient;
+        private readonly IClientUserClient clientUserClient;
 
-        public ShopInModel(IApplicationUserClient applicationUserClient)
+        public ShopInModel(IClientUserClient clientUserClient)
         {
-            this.applicationUserClient = applicationUserClient;
+            this.clientUserClient = clientUserClient;
         }
 
         [BindProperty]
@@ -23,7 +23,7 @@ namespace Ts.AdminApp.Pages.User
         public async Task<IActionResult> OnPost()
         {
             if (!ModelState.IsValid) return BadRequest(ModelState.ToErrorMessageHtmlString());
-            var response = await applicationUserClient.GetAllShopInUserAsync(Model);
+            var response = await clientUserClient.GetAllAsync(Model);
             if (response.ErrorMessage.Count != 0)
                 return BadRequest(response.ErrorMessage.ToHtmlBreakString());
             return new JsonResult(response.Data);

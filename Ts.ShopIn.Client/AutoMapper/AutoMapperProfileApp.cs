@@ -1,6 +1,5 @@
 ﻿using AutoMapper;
 using Ts.Client.ViewModels.ApplicationUserVms;
-using Ts.Client.ViewModels.ClientUserVms;
 using Ts.Client.ViewModels.DataTableVms;
 using Ts.Dto;
 using Ts.Dto.ApplicationUserDtos;

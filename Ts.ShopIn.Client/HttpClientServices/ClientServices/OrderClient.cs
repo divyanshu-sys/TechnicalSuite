@@ -55,6 +55,11 @@ namespace Ts.ShopIn.Client.HttpClientServices.ClientServices
             return responseData;
         }
 
+        public async Task<ResponseMessageDto<OrderVm>> GetForAdminViewAsync(int id)
+        {
+            return await httpClientService.GetAsync<OrderVm>($"{BaseUrl}/{ApiUrl}/orderdotin/{id}/admin-view", true);
+        }
+
         public async Task<ResponseMessageDto<ChartResponseDto>> GetSalesData(string startDate = null, string endDate = null)
         {
             var baseUrl = $"{BaseUrl}/{ApiUrl}/orderdotin/total-sales-data";
@@ -71,9 +76,7 @@ namespace Ts.ShopIn.Client.HttpClientServices.ClientServices
                 ? QueryHelpers.AddQueryString(baseUrl, queryParams)
                 : baseUrl;
 
-            return await httpClientService
-                .GetAsync<ChartResponseDto>(finalUrl, true)
-                ;
+            return await httpClientService.GetAsync<ChartResponseDto>(finalUrl, true);
         }
 
         public async Task<ResponseMessageDto<decimal>> GetTotalRevenue(string startDate = null, string endDate = null)
@@ -92,9 +95,7 @@ namespace Ts.ShopIn.Client.HttpClientServices.ClientServices
                 ? QueryHelpers.AddQueryString(baseUrl, queryParams)
                 : baseUrl;
 
-            return await httpClientService
-                .GetAsync<decimal>(finalUrl, true)
-                ;
+            return await httpClientService.GetAsync<decimal>(finalUrl, true);
         }
     }
 }

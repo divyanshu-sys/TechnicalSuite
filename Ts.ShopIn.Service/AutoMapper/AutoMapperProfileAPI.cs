@@ -19,8 +19,10 @@ using Ts.ShopIn.Dto.DataTableDtos.OrderDataTableDtos;
 using Ts.ShopIn.Dto.DataTableDtos.ProductDataTableDtos;
 using Ts.ShopIn.Dto.DataTableDtos.ProductDetailDataTableDtos;
 using Ts.ShopIn.Dto.OrderDetailDtos;
+using Ts.ShopIn.Dto.OrderDetailStatusHistoryDtos;
 using Ts.ShopIn.Dto.OrderDtos;
 using Ts.ShopIn.Dto.PaymentDtos;
+using Ts.ShopIn.Dto.PaymentStatusHistoryDtos;
 using Ts.ShopIn.Dto.ProductDetailDocumentDtos;
 using Ts.ShopIn.Dto.ProductDetailDtos;
 using Ts.ShopIn.Dto.ProductDetailImageDtos;
@@ -135,6 +137,7 @@ namespace Ts.ShopIn.Service.AutoMapper
             #region ClientUser
             CreateMap<RegisterClientUserDto, ClientUser>();
             CreateMap<ClientUser, ClientUserDto>();
+            CreateMap<ClientUser, GetClientUserForOrderAdminViewDto>();
             CreateMap<UpdateClientUserDto, ClientUser>();
             #endregion
 
@@ -144,6 +147,7 @@ namespace Ts.ShopIn.Service.AutoMapper
             #endregion
 
             #region Order
+            CreateMap<Order, GetOrderForAdminViewDto>();
             CreateMap<Order, GetOrderForViewDto>();
             CreateMap<Order, GetOrderDataTableDto>();
             #endregion
@@ -151,10 +155,20 @@ namespace Ts.ShopIn.Service.AutoMapper
             #region Payment
             CreateMap<Payment, PaymentDto>();
             CreateMap<Payment, GetPaymentDataTableDto>();
+            CreateMap<Payment, GetPaymentForAdminViewDto>();
+            #endregion
+
+            #region Payment Status Histoy
+            CreateMap<PaymentStatusHistory, PaymentStatusHistoryDto>();
+            #endregion
+
+            #region Order Status Histoy
+            CreateMap<OrderDetailStatusHistory, OrderDetailStatusHistoryDto>();
             #endregion
 
             #region OrderDetail
             CreateMap<OrderDetail, GetOrderDetailForViewDto>();
+            CreateMap<OrderDetail, GetOrderDetailForAdminViewDto>();
             #endregion
         }
     }

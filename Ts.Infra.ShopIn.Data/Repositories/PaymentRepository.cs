@@ -46,13 +46,13 @@ namespace Ts.Infra.ShopIn.Data.Repositories
 
             return dbContext.Payments
                 .FromSqlRaw(finalSql, parameters.ToArray())
-                .AsSplitQuery()
                 .Include(x => x.PaymentStatusHistory)
                 .Include(x => x.Order)
                     .ThenInclude(x => x.OrderedBy)
                 .Include(x => x.Order)
                     .ThenInclude(x => x.OrderDetails)
-                        .ThenInclude(x => x.OrderDetailStatusHistories)
+                        .ThenInclude(x => x.OrderDetailStatusHistory)
+                .AsSplitQuery()
                 .SingleOrDefaultAsync();
         }
     }
