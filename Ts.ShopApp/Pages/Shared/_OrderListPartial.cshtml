@@ -26,7 +26,7 @@
                                             <img width="90" height="60" src="@orderDetail.ProductDetailForView.MainImageUrl" />
                                         </div>
                                         <div>
-                                            <a asp-page="/product/view" asp-route-shopCategoryName="@orderDetail.ProductDetailForView.ShopCategoryName" asp-route-productDetailLink="@orderDetail.ProductDetailForView.ProductDetailLink" title="@orderDetail.Title">@orderDetail.Title</a>
+                                            <a asp-page="/product/view" asp-route-shopCategoryName="@orderDetail.ProductDetailForView.ShopCategory.Name" asp-route-productDetailLink="@orderDetail.ProductDetailForView.ProductDetailLink" title="@orderDetail.Title">@orderDetail.Title</a>
                                         </div>
                                     </div>
                                 }
@@ -36,13 +36,13 @@
                                 }
                             </div>
                             <div class="form-col">
-                                <b>Qty:</b> @orderDetail.ItemCount
+                                <b><label asp-for="@orderDetail.ItemCount"></label>:</b> @orderDetail.ItemCount
                             </div>
                             <div class="form-col">
-                                <b>Total Price:</b> @orderDetail.CurrencyType.Symbol@orderDetail.TotalPrice
+                                <b><label asp-for="@orderDetail.TotalPrice"></label>:</b> @orderDetail.CurrencyType.Symbol@orderDetail.TotalPrice
                             </div>
                             <div class="form-col">
-                                <b>Status:</b> <span class="color-green">@orderDetail.OrderStatus.Name</span>
+                                <b><label asp-for="@orderDetail.OrderStatusId"></label>:</b> <span class="color-green">@orderDetail.OrderStatus.Name</span>
                             </div>
                             @if (orderDetail.OrderStatus.Name == OrderStatusConstant.OrderCompleted || orderDetail.OrderStatus.Name == OrderStatusConstant.OrderPaymentRefundFailed)
                             {
@@ -52,7 +52,7 @@
                                 @if (orderDetail.IsDownloadable)
                                 {
                                     <div class="form-col">
-                                        <b>Remaining Days:</b> <span class="color-darkred">@orderDetail.IsDownloadableRemainingDays</span>
+                                        <b><label asp-for="@orderDetail.IsDownloadableRemainingDays"></label>:</b> <span class="color-darkred">@orderDetail.IsDownloadableRemainingDays</span>
                                     </div>
                                     @if (orderDetail.IsDownloadableRemainingDays > 0)
                                     {

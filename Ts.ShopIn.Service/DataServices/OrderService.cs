@@ -6,13 +6,13 @@ using Newtonsoft.Json;
 using Ts.Common.AppInterfaces;
 using Ts.Common.Constant.AppConstants;
 using Ts.Common.Constant.SiteConstants;
-using Ts.Domain.HelperModels;
 using Ts.Dto;
 using Ts.Dto.CurrencyTypeDtos;
 using Ts.Dto.OrderStatusDtos;
 using Ts.Dto.PaymentStatusDtos;
 using Ts.Service.DataInterfaces;
 using Ts.ShopIn.Domain.DataTableModels.OrderDataTables;
+using Ts.ShopIn.Domain.HelperModels;
 using Ts.ShopIn.Domain.Interfaces;
 using Ts.ShopIn.Domain.Models;
 using Ts.ShopIn.Dto.DataTableDtos.OrderDataTableDtos;
@@ -106,7 +106,7 @@ namespace Ts.ShopIn.Service.DataServices
                 orderStatusDto = orderStatuses.FirstOrDefault(x => x.Name == OrderStatusConstant.OrderInitiated);
                 orderStatusHelperModels.Add(new()
                 {
-                    OrderStatusId = orderStatusDto.Id,
+                    Status = orderStatusDto.Name,
                     AddedOn = currentUtcNow
                 });
             }
@@ -115,7 +115,7 @@ namespace Ts.ShopIn.Service.DataServices
                 orderStatusDto = orderStatuses.FirstOrDefault(x => x.Name == OrderStatusConstant.OrderCompleted);
                 orderStatusHelperModels.Add(new()
                 {
-                    OrderStatusId = orderStatusDto.Id,
+                    Status = orderStatusDto.Name,
                     AddedOn = currentUtcNow
                 });
             }
@@ -488,7 +488,7 @@ namespace Ts.ShopIn.Service.DataServices
                     }
 
                     if (orderDetail.ProductDetail != null)
-                        orderDetailForViewDto.ProductDetailForView = CommonProductDetailService.SetProductDetailForOrderViewDto(configuration, orderDetail.ProductDetail, shopCategories);
+                        orderDetailForViewDto.ProductDetailForView = CommonProductDetailService.SetProductDetailForListViewDto(configuration, orderDetail.ProductDetail, shopCategories);
                     orderForViewDto.OrderDetailsForView.Add(orderDetailForViewDto);
                 }
 
@@ -658,7 +658,7 @@ namespace Ts.ShopIn.Service.DataServices
             var paymentStatusHelperModel = JsonConvert.DeserializeObject<List<PaymentStatusHelperModel>>(entity.PaymentStatusHistory?.PaymentStatuses ?? "[]");
             paymentStatusHelperModel.Add(new()
             {
-                PaymentStatusId = newPaymentStatus.Id,
+                Status = newPaymentStatus.Name,
                 AddedOn = currentUtcNow
             });
 
@@ -684,7 +684,7 @@ namespace Ts.ShopIn.Service.DataServices
                     var orderStatusHelperModel = JsonConvert.DeserializeObject<List<OrderDetailStatusHelperModel>>(x.OrderDetailStatusHistory?.OrderStatuses ?? "[]");
                     orderStatusHelperModel.Add(new()
                     {
-                        OrderStatusId = orderStatus.Id,
+                        Status = orderStatus.Name,
                         AddedOn = currentUtcNow
                     });
 
@@ -783,6 +783,8 @@ namespace Ts.ShopIn.Service.DataServices
             var deliveryPolicies = await dropDownService.GetDeliveryPoliciesAsync();
             var shopCategories = await shopCategoryService.GetAllAsync();
             var paymentModes = await dropDownService.GetPaymentModesAsync();
+            var exchangePolicies = await dropDownService.GetExchangePoliciesAsync();
+            var returnPolicies = await dropDownService.GetReturnPoliciesAsync();
 
             var entity = await unitOfWork.OrderRepo.GetForAdminViewAsync(id);
 
@@ -839,6 +841,15 @@ namespace Ts.ShopIn.Service.DataServices
 
                 var deliveryPolicy = deliveryPolicies.FirstOrDefault(x => x.Id == orderDetail.DeliveryPolicyId);
                 orderDetailForAdminViewDto.DeliveryPolicy = deliveryPolicy;
+
+                var shopCategory = shopCategories.FirstOrDefault(x => x.Id == orderDetail.ShopCategoryId);
+                orderDetailForAdminViewDto.ShopCategory = shopCategory;
+
+                var exchangePolicy = exchangePolicies.FirstOrDefault(x => x.Id == orderDetail.ExchangePolicyId);
+                orderDetailForAdminViewDto.ExchangePolicy = exchangePolicy;
+
+                var returnPolicy = returnPolicies.FirstOrDefault(x => x.Id == orderDetail.ReturnPolicyId);
+                orderDetailForAdminViewDto.ReturnPolicy = returnPolicy;
 
                 var downloadableIds = CommonProductDetailService.GetDownloadableIdsForDeliveryPolicy(deliveryPolicies);
                 if ((orderStatus.Name == OrderStatusConstant.OrderCompleted || orderStatus.Name == OrderStatusConstant.OrderPaymentRefundFailed) && downloadableIds.Contains(orderDetail.DeliveryPolicyId))

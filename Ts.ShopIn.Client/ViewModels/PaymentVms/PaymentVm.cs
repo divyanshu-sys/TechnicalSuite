@@ -25,7 +25,7 @@ namespace Ts.ShopIn.Client.ViewModels.PaymentVms
         [Display(Name = "Payment Gateway Type")]
         public int PaymentGatewayTypeId { get; set; }
 
-        [Display(Name = "Payment Status")]
+        [Display(Name = "Status")]
         public int? PaymentStatusId { get; set; }
 
         public DateTime? CreatedOn { get; set; }

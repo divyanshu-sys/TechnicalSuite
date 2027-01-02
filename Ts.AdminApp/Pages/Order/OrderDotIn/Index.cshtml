@@ -59,7 +59,7 @@
                 },
                 {
                     render: function(data, type, row, meta) {
-                        return `${row.currencyType.symbol} ${row.totalAmount}`;
+                        return `${row.currencyType.symbol}${row.totalAmount}`;
                     },
                     className: 'text-end'
                 },
@@ -80,7 +80,7 @@
                 {
                     render: function(data, type, row, meta) {
                         if (row.payment?.pay_Amount) {
-                            return `${row.payment?.currencyType.symbol} ${row.payment?.pay_Amount}`;
+                            return `${row.payment?.currencyType.symbol}${row.payment?.pay_Amount}`;
                         }
                         return "";
                     },
@@ -103,7 +103,7 @@
                 {
                     render: function(data, type, row, meta) {
                         if (row.payment?.pay_Amount_Refunded) {
-                            return `${row.payment?.currencyType.symbol} ${row.payment?.pay_Amount_Refunded}`;
+                            return `${row.payment?.currencyType.symbol}${row.payment?.pay_Amount_Refunded}`;
                         }
                         return "";
                     },

@@ -51,7 +51,7 @@ namespace Ts.ShopIn.Service.DataServices
                 Id = entity.Id,
                 Title = entity.Title,
                 ShopCategoryId = entity.ShopCategoryId,
-                ShopCategoryName = shopCategories.FirstOrDefault(x => x.Id == entity.ShopCategoryId).Name,
+                ShopCategory = shopCategories.FirstOrDefault(x => x.Id == entity.ShopCategoryId),
                 ProductDetailLink = entity.ProductDetailLink,
                 MainImageUrl = entity.MainImage == null ? null : $"{config.GetValue<string>("SrcApiShopIn:ProductDetailImageUrl")}/{entity.MainImage}",
                 PublishedOn = entity.PublishedOn,
@@ -67,14 +67,14 @@ namespace Ts.ShopIn.Service.DataServices
 
         public static GetProductDetailForOrderViewDto SetProductDetailForOrderViewDto(IConfiguration config, ProductDetail entity, IEnumerable<ShopCategoryDto> shopCategories)
         {
+            var shopCategory = shopCategories.FirstOrDefault(x => x.Id == entity.ShopCategoryId);
             var productDetail = new GetProductDetailForOrderViewDto
             {
                 Id = entity.Id,
                 Title = entity.Title,
                 ShopCategoryId = entity.ShopCategoryId,
-                ShopCategoryName = shopCategories.FirstOrDefault(x => x.Id == entity.ShopCategoryId).Name,
-                ProductDetailLink = entity.ProductDetailLink,
-                MainImageUrl = entity.MainImage == null ? null : $"{config.GetValue<string>("SrcApiShopIn:ProductDetailImageUrl")}/{entity.MainImage}"
+                ShopCategory = shopCategory,
+                ProductDetailUrl = $"{config.GetValue<string>("ShopInAppUrl")}/products/{shopCategory.Name.ToLower()}/{entity.ProductDetailLink}"
             };
             return productDetail;
         }

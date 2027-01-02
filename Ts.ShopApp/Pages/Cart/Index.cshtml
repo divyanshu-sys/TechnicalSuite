@@ -31,7 +31,7 @@
                             <div>
                                 <img width="90" height="60" src="@item.ProductDetail.MainImageUrl" />
                             </div>
-                            <div><a asp-page="/product/view" asp-route-shopCategoryName="@item.ProductDetail.ShopCategoryName" asp-route-productDetailLink="@item.ProductDetail.ProductDetailLink" title="@item.ProductDetail.Title">@item.ProductDetail.Title</a></div>
+                            <div><a asp-page="/product/view" asp-route-shopCategoryName="@item.ProductDetail.ShopCategory.Name" asp-route-productDetailLink="@item.ProductDetail.ProductDetailLink" title="@item.ProductDetail.Title">@item.ProductDetail.Title</a></div>
                         </div>
                         @if (!item.ProductDetail.IsAvailable)
                         {

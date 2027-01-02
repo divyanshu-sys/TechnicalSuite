@@ -1,11 +1,13 @@
-﻿namespace Ts.ShopIn.Dto.ProductDetailDtos
+﻿using Ts.Dto.ShopCategoryDtos;
+
+namespace Ts.ShopIn.Dto.ProductDetailDtos
 {
     public class GetProductDetailForListViewDto : CurrencyBaseDto
     {
         public int Id { get; set; }
         public string Title { get; set; }
         public int ShopCategoryId { get; set; }
-        public string ShopCategoryName { get; set; }
+        public ShopCategoryDto ShopCategory { get; set; }
         public string ProductDetailLink { get; set; }
         public string MainImageUrl { get; set; }
         public decimal Mrp { get; set; }

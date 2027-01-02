@@ -121,6 +121,7 @@ namespace Ts.Infra.ShopIn.Data.Repositories
                         CurrencyTypeId = x.CurrencyTypeId,
                         ItemPrice = x.ItemPrice,
                         TotalPrice = x.TotalPrice,
+                        ShopCategoryId = x.ShopCategoryId,
                         ExchangePolicyId = x.ExchangePolicyId,
                         DeliveryPolicyId = x.DeliveryPolicyId,
                         ReturnPolicyId = x.ReturnPolicyId,
@@ -131,7 +132,6 @@ namespace Ts.Infra.ShopIn.Data.Repositories
                             Id = x.ProductDetail.Id,
                             Title = x.ProductDetail.Title,
                             ProductDetailLink = x.ProductDetail.ProductDetailLink,
-                            MainImage = x.ProductDetail.MainImage,
                             ShopCategoryId = x.ProductDetail.ShopCategoryId
                         }
                     }).ToList()

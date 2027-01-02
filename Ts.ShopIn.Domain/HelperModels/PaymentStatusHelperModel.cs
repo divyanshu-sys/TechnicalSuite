@@ -1,8 +1,8 @@
-﻿namespace Ts.Domain.HelperModels
+﻿namespace Ts.ShopIn.Domain.HelperModels
 {
     public class PaymentStatusHelperModel
     {
-        public int PaymentStatusId { get; set; }
+        public string Status { get; set; }
         public DateTime AddedOn { get; set; }
     }
 }

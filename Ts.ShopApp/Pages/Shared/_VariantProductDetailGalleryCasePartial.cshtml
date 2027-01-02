@@ -7,7 +7,7 @@
             <div class="case-hover @(item.Id == Model.Id ? "case-selected" : "")">
                 <div class="txt-top-left-variant">@item.PublishedOnIst</div>
                 <div class="txt-price-left-variant">@item.Currency@item.Price</div>
-                <a asp-page="/product/view" asp-route-shopCategoryName="@item.ShopCategoryName" asp-route-productDetailLink="@item.ProductDetailLink" title="@item.Title">
+                <a asp-page="/product/view" asp-route-shopCategoryName="@item.ShopCategory.Name" asp-route-productDetailLink="@item.ProductDetailLink" title="@item.Title">
                     @if (item.MainImageUrl != null)
                     {
                         <img class="case-img v-height" src="@item.MainImageUrl" alt="@item.Title" onerror="loadAlternateImage(this);" />
