@@ -720,13 +720,21 @@ namespace Ts.ShopIn.Service.DataServices
 
             var data = await unitOfWork.OrderDetailRepo.GetTotalPriceByMonthsAsync(startDate, endDate, orderCompleted.Id, orderRefundFailed.Id);
 
-            var chartResponseDto = new ChartResponseDto
-            {
-                Labels = [.. data.Select(x => x.Month)],
-                Datasets = [.. data.Select(x => x.TotalPrice)]
-            };
+            //Order by FY start year, then Apr (1) -> Mar (12)
+            var ordered = data
+                .OrderBy(x => x.Month >= 4 ? x.Year : x.Year - 1)
+                .ThenBy(x => x.Month >= 4 ? x.Month - 3 : x.Month + 9)
+                .ToList();
 
-            return chartResponseDto;
+            return new ChartResponseDto
+            {
+                Labels = ordered
+                    .Select(x => $"{TimeZoneInfoConstant.MonthNames[x.Month - 1]} {x.Year}")
+                    .ToList(),
+                Datasets = ordered
+                    .Select(x => x.TotalPrice)
+                    .ToList()
+            };
         }
 
         public async Task<DataTableResponseDto<GetOrderDataTableDto>> GetAllAsync(OrderDataTableRequestDto modelDto)

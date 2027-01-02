@@ -1,5 +1,4 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Ts.Common.Constant.AppConstants;
 using Ts.Infra.ShopIn.Data.Context;
 using Ts.ShopIn.Domain.HelperModels;
 using Ts.ShopIn.Domain.Interfaces;
@@ -61,23 +60,18 @@ namespace Ts.Infra.ShopIn.Data.Repositories
             if (orderStatusIds?.Length > 0)
                 query = query.Where(x => orderStatusIds.Contains(x.OrderStatusId));
 
-            var orderQuery = query
+            return query
                 .GroupBy(x => new
                 {
-                    x.UpdatedOn.Value.Month
+                    x.UpdatedOn.Value.Month,
+                    x.UpdatedOn.Value.Year
                 })
-                .Select(g => new
+                .Select(g => new TotalPriceByMonthsHelperModel
                 {
-                    g.Key.Month,
+                    Month = g.Key.Month,
+                    Year = g.Key.Year,
                     TotalPrice = g.Sum(x => x.TotalPrice)
-                })
-                .OrderBy(x => x.Month);
-
-            return orderQuery.Select(x => new TotalPriceByMonthsHelperModel
-            {
-                Month = TimeZoneInfoConstant.MonthNames[x.Month - 1],
-                TotalPrice = x.TotalPrice
-            }).AsNoTracking().ToListAsync();
+                }).AsNoTracking().ToListAsync();
         }
     }
 }

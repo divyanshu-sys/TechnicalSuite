@@ -2,7 +2,7 @@
 {
     public class ChartResponseDto
     {
-        public List<string> Labels { get; set; }
-        public List<decimal> Datasets { get; set; }
+        public List<string> Labels { get; set; } = [];
+        public List<decimal> Datasets { get; set; } = [];
     }
 }
